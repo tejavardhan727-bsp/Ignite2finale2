@@ -27,6 +27,7 @@ const HERO_CROP_BY_ID: Record<string, HeroCropConfig> = {
   'judges-panel': { mode: 'cover', focalX: 0.47, focalY: 0.6, zoom: 1.18 },
   'pitching-slots': { mode: 'cover', focalX: 0.5, focalY: 0.48, zoom: 1.06 },
   'help-desk': { mode: 'contain-wide', focalX: 0.5, focalY: 0.34, zoom: 1.0 },
+  'view-participants': { mode: 'contain-wide', focalX: 0.5, focalY: 0.34, zoom: 1.0 },
 };
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -252,31 +253,9 @@ export interface OrganiserPanelSpec {
   aspect: number; // natural width / height ratio for each organiser panel
 }
 
-function traceRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-): void {
-  const rad = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.lineTo(x + w - rad, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-  ctx.lineTo(x + w, y + h - rad);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-  ctx.lineTo(x + rad, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-  ctx.lineTo(x, y + rad);
-  ctx.quadraticCurveTo(x, y, x + rad, y);
-  ctx.closePath();
-}
-
 /**
- * Mounts each untouched original organiser logo / college header onto a cohesive,
- * non-awkward architectural rounded plaque matched to the logo's native backdrop.
+ * Renders each background-removed transparent organiser logo / college header onto a 100%
+ * transparent canvas with crisp padding for the subtle perimeter travelling highlight.
  */
 export function createOrganiserPanelTexture(
   spec: OrganiserPanelSpec,
@@ -284,7 +263,7 @@ export function createOrganiserPanelTexture(
 ): { texture: CanvasTexture; canvas: HTMLCanvasElement } {
   const isWideHeader = spec.id === 'pesce-header';
   const baseH = isWideHeader ? 320 : 420;
-  const clampedAspect = Math.min(4.4, Math.max(1.25, spec.aspect || 1.8));
+  const clampedAspect = Math.min(4.6, Math.max(1.25, spec.aspect || 1.8));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(baseH * clampedAspect);
   canvas.height = baseH;
@@ -300,44 +279,15 @@ export function createOrganiserPanelTexture(
     if (!ctx) return;
     const w = canvas.width;
     const h = canvas.height;
-    const cardBg = spec.cardBg || '#FFFFFF';
-    const isDarkPlaque = spec.id === 'ennovate';
-    const noColorHighlight = spec.id === 'iic-pesce';
 
+    // Pure transparent canvas — zero opaque box or background color behind any logo
     ctx.clearRect(0, 0, w, h);
 
-    // Outer subtle bezel pad so perimeter travelling light sits crisply along the rounded edge
-    const pad = 8;
-    const cardX = pad;
-    const cardY = pad;
-    const cardW = w - pad * 2;
-    const cardH = h - pad * 2;
-    const cornerR = Math.round(h * 0.09);
-
-    ctx.save();
-    traceRoundedRect(ctx, cardX, cardY, cardW, cardH, cornerR);
-    ctx.clip();
-
-    // Exact matched native card surface (zero boxed sticker contrast)
-    ctx.fillStyle = cardBg;
-    ctx.fillRect(cardX, cardY, cardW, cardH);
-
-    // Subtle soft depth gradient inside architectural plaque (skipped tint on IIC-PESCE)
-    if (!isDarkPlaque && !noColorHighlight) {
-      const sheen = ctx.createLinearGradient(0, cardY, 0, cardY + cardH);
-      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.25)');
-      sheen.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
-      sheen.addColorStop(1, 'rgba(6, 19, 13, 0.04)');
-      ctx.fillStyle = sheen;
-      ctx.fillRect(cardX, cardY, cardW, cardH);
-    }
-
-    // Draw the exact untouched original logo / college header centered inside clean margins
     if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-      const padH = isWideHeader ? 24 : 34;
-      const padV = isWideHeader ? 18 : 30;
-      const availW = cardW - padH * 2;
-      const availH = cardH - padV * 2;
+      const padH = isWideHeader ? 26 : 36;
+      const padV = isWideHeader ? 20 : 32;
+      const availW = w - padH * 2;
+      const availH = h - padV * 2;
       const scale = Math.min(availW / logoImg.naturalWidth, availH / logoImg.naturalHeight);
       const dw = logoImg.naturalWidth * scale;
       const dh = logoImg.naturalHeight * scale;
@@ -348,20 +298,6 @@ export function createOrganiserPanelTexture(
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(logoImg, dx, dy, dw, dh);
     }
-
-    ctx.restore();
-
-    // Clean refined inner border frame
-    ctx.save();
-    traceRoundedRect(ctx, cardX + 1, cardY + 1, cardW - 2, cardH - 2, cornerR);
-    ctx.strokeStyle = isDarkPlaque
-      ? 'rgba(216, 167, 74, 0.35)'
-      : noColorHighlight
-        ? 'rgba(220, 226, 222, 0.9)'
-        : 'rgba(6, 19, 13, 0.14)';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-    ctx.restore();
   };
 
   const cached = loadCachedImage(spec.logoSrc, (loadedImg) => {

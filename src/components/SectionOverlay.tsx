@@ -27,6 +27,7 @@ const SECTION_CUTE_STICKER: Record<SectionId, string> = {
   'judges-panel': '/assets/cutouts/doom_glow.png',
   'pitching-slots': '/assets/cutouts/cap_peeking.png',
   'help-desk': '/assets/cutouts/ironman_peeking.png',
+  'view-participants': '/assets/cutouts/hulk_hawkeye_peeking.png',
   announcements: '/assets/cutouts/hulk_peeking.png',
 };
 
@@ -111,53 +112,38 @@ export const SectionOverlay: React.FC<SectionOverlayProps> = ({
               >
                 {children}
 
-                {/* Official Organisers Footer Present in Every Explored Section (Mobile & Desktop Cohesive Plaques) */}
-                <footer className="mt-14 rounded-2xl border border-white/[0.10] bg-[#070A09]/86 p-4 sm:p-7">
-                  <div className="flex flex-col items-center gap-4 sm:gap-5">
+                {/* Official Organisers Footer (100% transparent background-removed logos; .ennovate strictly last) */}
+                <footer className="mt-14 border-t border-white/[0.10] pt-8 pb-2">
+                  <div className="flex flex-col items-center gap-5 sm:gap-6">
                     <p className="font-eyebrow text-xs font-bold tracking-[0.2em] text-[#D8A74A] uppercase sm:text-[13px]">
                       ORGANISED &amp; SUPPORTED BY
                     </p>
 
                     {collegePartner && (
-                      <div className="flex w-full justify-center border-b border-white/[0.08] pb-4 sm:pb-5">
-                        <div
-                          style={{ backgroundColor: collegePartner.cardBg }}
-                          className="flex w-full max-w-[780px] items-center justify-center rounded-xl border border-white/20 px-3 py-2 shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:px-6 sm:py-3"
-                        >
-                          <img
-                            src={collegePartner.logoSrc}
-                            alt={collegePartner.name}
-                            draggable={false}
-                            className="h-auto max-h-14 w-full object-contain sm:max-h-20"
-                          />
-                        </div>
+                      <div className="flex w-full justify-center border-b border-white/[0.08] pb-5">
+                        <img
+                          src={collegePartner.logoSrc}
+                          alt={collegePartner.name}
+                          draggable={false}
+                          className="h-auto max-h-14 w-full max-w-[780px] object-contain sm:max-h-20"
+                        />
                       </div>
                     )}
 
-                    <div className="grid w-full grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-                      {supporterPartners.map((partner) => {
-                        const isNeutralIic = partner.id === 'iic-pesce';
-                        return (
-                          <div
-                            key={partner.id}
-                            style={{ backgroundColor: partner.cardBg }}
-                            className={`flex h-[68px] items-center justify-center rounded-xl px-3 py-2 shadow-[0_6px_20px_rgba(0,0,0,0.42)] sm:h-[78px] sm:px-3.5 sm:py-2.5 ${
-                              isNeutralIic
-                                ? 'border border-[#D8DFDA]'
-                                : partner.id === 'ennovate'
-                                  ? 'border border-[#D8A74A]/35'
-                                  : 'border border-white/20'
-                            }`}
-                          >
-                            <img
-                              src={partner.logoSrc}
-                              alt={partner.name}
-                              draggable={false}
-                              className="max-h-full max-w-full object-contain"
-                            />
-                          </div>
-                        );
-                      })}
+                    <div className="grid w-full grid-cols-2 items-center justify-items-center gap-x-5 gap-y-6 sm:grid-cols-3 sm:gap-x-7 lg:grid-cols-6">
+                      {supporterPartners.map((partner) => (
+                        <div
+                          key={partner.id}
+                          className="flex h-[56px] w-full items-center justify-center px-1 sm:h-[66px]"
+                        >
+                          <img
+                            src={partner.logoSrc}
+                            alt={partner.name}
+                            draggable={false}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </footer>

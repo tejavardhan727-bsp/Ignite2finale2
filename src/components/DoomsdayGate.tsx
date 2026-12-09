@@ -100,9 +100,9 @@ const GateSurfaceContent: React.FC<{
               className="flex items-center justify-center"
             >
               <img
-                src="/assets/aistudio/logo_56c8869d.png"
+                src="/assets/cutouts/ignite_logo.png"
                 alt="IGNITE 2.0"
-                className="h-12 w-auto object-contain mix-blend-screen sm:h-16"
+                className="h-12 w-auto object-contain sm:h-16"
               />
             </motion.div>
 

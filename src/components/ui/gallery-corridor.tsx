@@ -363,10 +363,10 @@ function placementForOrganiser(
   const tc = baseT + cycle * cycleLenT;
 
   const isWideInstitutional = partner.id === "pesce-header";
-  const ih = isWideInstitutional ? 1.08 : 1.58;
+  const ih = isWideInstitutional ? 1.05 : 1.48;
   const iw = isWideInstitutional
-    ? clamp(ih * partner.panelAspect, 3.8, 4.5)
-    : clamp(ih * partner.panelAspect, 2.25, 3.85);
+    ? clamp(ih * partner.panelAspect, 4.0, 4.6)
+    : clamp(ih * partner.panelAspect, 2.0, 4.2);
   const halfAng = (ih * 0.5) / ORGANISER_RADIUS;
   const side: "left" | "right" = partner.wall === "right" ? "right" : "left";
   const centerTheta = side === "right" ? 0.04 * Math.PI : 0.96 * Math.PI;
@@ -973,16 +973,16 @@ void main() {
   // Strictly zero colored highlighting for IIC-PESCE (pure neutral white/silver light only)
   vec3 lightColor = mix(goldCol, vec3(0.95, 0.96, 0.96), uNeutralHighlight);
 
-  float rimAlpha = frameMask * (0.24 + 0.76 * comet) + haloMask * 0.36;
+  float rimAlpha = frameMask * (0.20 + 0.78 * comet) + haloMask * 0.32;
   vec3 logoCol = tex.rgb * (1.0 + vK * 0.04 + uHover * 0.05);
   vec3 rimCol = lightColor * (0.86 + 0.58 * comet);
 
   float outAlpha = max(tex.a, rimAlpha) * uReveal;
   if (outAlpha < 0.015) discard;
 
-  // Keep interior crisp and legible while rim carries the travelling light cleanly
-  vec3 outCol = mix(rimCol, logoCol, smoothstep(0.18, 0.68, tex.a));
-  outCol += rimCol * haloMask * 0.45 * (1.0 - smoothstep(0.015, 0.045, edgeDist));
+  // Transparent interior: preserve exact logo ink colors cleanly while travelling light frames the edge
+  vec3 outCol = mix(logoCol, rimCol, clamp(rimAlpha / max(tex.a + rimAlpha, 0.001), 0.0, 1.0));
+  outCol += rimCol * haloMask * 0.38 * (1.0 - smoothstep(0.014, 0.040, edgeDist));
 
   float dimFade = 1.0 - uDim * (1.0 - vK) * 0.35;
   gl_FragColor = vec4(outCol * dimFade, outAlpha);

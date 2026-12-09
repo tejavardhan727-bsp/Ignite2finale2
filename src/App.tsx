@@ -25,7 +25,9 @@ import { PitchingSlotsSection } from './components/sections/PitchingSlotsSection
 import { JudgesPanelSection } from './components/sections/JudgesPanelSection';
 import { HelpDeskSection } from './components/sections/HelpDeskSection';
 import { AssignedVolunteersSection } from './components/sections/AssignedVolunteersSection';
+import { ViewParticipantsSection } from './components/sections/ViewParticipantsSection';
 import {
+  ALL_EVENT_TEAMS,
   buildCouponsForTeam,
   buildPitchingQueueForTeam,
   CORRIDOR_SECTIONS,
@@ -35,17 +37,17 @@ import {
   HELP_DESK_CONTACTS,
   HELP_DESK_FAQS,
   JUDGES_PANEL,
+  ORGANISING_TEAM,
   SAMPLE_TEAMS,
   VOLUNTEERS_BY_ID,
 } from './data/portalData';
 import type {
   EventMetaConfig,
-  LiaisonRequestLog,
   ParticipantTeam,
   SectionId,
 } from './types/portal';
 
-const STORAGE_KEY = 'ignite_2_portal_state_v2';
+const STORAGE_KEY = 'ignite_2_portal_state_v3';
 
 // Exact 11-color Doomsday palette accents for the 7 dark opaque Avengers squares
 const TUNNEL_BOX_THEMES: Record<
@@ -94,6 +96,12 @@ const TUNNEL_BOX_THEMES: Record<
     accent: '#07C894',
     text: '#DBD8CC',
   },
+  'view-participants': {
+    bgPrimary: '#1D761C',
+    bgSecondary: '#06130D',
+    accent: '#41D54B',
+    text: '#DBD8CC',
+  },
   announcements: {
     bgPrimary: '#1D761C',
     bgSecondary: '#152416',
@@ -107,7 +115,6 @@ interface PersistedPortalState {
   teams: ParticipantTeam[];
   eventConfig: EventMetaConfig;
   redeemedCoupons: Record<string, string>;
-  liaisonLogs: LiaisonRequestLog[];
 }
 
 function loadInitialState(): PersistedPortalState {
@@ -120,7 +127,6 @@ function loadInitialState(): PersistedPortalState {
         teams: parsed.teams?.length ? parsed.teams : SAMPLE_TEAMS,
         eventConfig: parsed.eventConfig ?? DEFAULT_EVENT_CONFIG,
         redeemedCoupons: parsed.redeemedCoupons ?? {},
-        liaisonLogs: parsed.liaisonLogs ?? [],
       };
     }
   } catch {
@@ -132,7 +138,6 @@ function loadInitialState(): PersistedPortalState {
     teams: SAMPLE_TEAMS,
     eventConfig: DEFAULT_EVENT_CONFIG,
     redeemedCoupons: {},
-    liaisonLogs: [],
   };
 }
 
@@ -282,22 +287,6 @@ export default function App() {
     setPortalState((prev) => ({ ...prev, redeemedCoupons: {} }));
   };
 
-  const handleLogLiaisonRequest = (topic: string, note: string) => {
-    const entry: LiaisonRequestLog = {
-      id: `req-${Date.now()}`,
-      topic,
-      note,
-      createdAt: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    };
-    setPortalState((prev) => ({
-      ...prev,
-      liaisonLogs: [entry, ...prev.liaisonLogs],
-    }));
-  };
-
   return (
     <SpiderCursor className="relative h-dvh w-screen overflow-hidden bg-[#050606] text-[#DBD8CC]">
       {/* UNIFIED IGNITE 2.0 FORMAL PORTAL HEADER (Desktop & Mobile Responsive) */}
@@ -392,6 +381,7 @@ export default function App() {
         )}
         {openSectionId === 'help-desk' && (
           <HelpDeskSection
+            organisingTeam={ORGANISING_TEAM}
             contacts={HELP_DESK_CONTACTS}
             faqs={HELP_DESK_FAQS}
           />
@@ -400,9 +390,10 @@ export default function App() {
           <AssignedVolunteersSection
             team={activeTeam}
             volunteer={assignedVolunteer}
-            requestLogs={portalState.liaisonLogs}
-            onLogRequest={handleLogLiaisonRequest}
           />
+        )}
+        {openSectionId === 'view-participants' && (
+          <ViewParticipantsSection teams={ALL_EVENT_TEAMS} />
         )}
       </SectionOverlay>
     </SpiderCursor>

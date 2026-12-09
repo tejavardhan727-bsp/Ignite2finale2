@@ -1,10 +1,29 @@
 import React from 'react';
-import { CheckCircle2, Clock, Mail, Phone, ShieldCheck, SlidersHorizontal, UserCheck } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Linkedin,
+  Mail,
+  Phone,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserCheck,
+} from 'lucide-react';
 import type { ParticipantTeam } from '../../types/portal';
 
 interface ParticipantDetailsSectionProps {
   team: ParticipantTeam | null;
   onOpenEditor?: () => void;
+}
+
+function formatLinkedinHandle(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname.replace(/^\/+|\/+$/g, '') || 'LinkedIn Profile';
+  } catch {
+    return url;
+  }
 }
 
 export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps> = ({
@@ -35,6 +54,7 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
   }
 
   const leader = team.members.find((m) => m.isLeader) ?? team.members[0];
+  const uniqueDepartments = Array.from(new Set(team.members.map((m) => m.department))).join(' · ');
 
   const renderStatus = () => {
     if (team.registrationStatus === 'Confirmed Finalist') {
@@ -63,7 +83,7 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
 
   return (
     <div className="space-y-10">
-      {/* Primary Dossier Identity Header */}
+      {/* Primary Team Identity Header */}
       <div className="flex flex-col justify-between gap-6 border-b border-white/[0.08] pb-8 lg:flex-row lg:items-end">
         <div className="space-y-3">
           <div className="font-eyebrow flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold tracking-wider text-[#8D9D94] uppercase">
@@ -83,7 +103,7 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
             <span aria-hidden="true" className="text-white/20">
               /
             </span>
-            <span>{team.department}</span>
+            <span>{uniqueDepartments || team.department}</span>
           </div>
         </div>
 
@@ -108,11 +128,11 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
         </div>
       </div>
 
-      {/* Asymmetric Split: Project Abstract (Left) & Team Leader Contact (Right) */}
+      {/* Asymmetric Split: Problem Statement (Left) & Team Lead Card (Right) */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
           <div className="font-eyebrow text-xs font-bold tracking-[0.18em] text-emerald-300/90 uppercase sm:text-[13px]">
-            Official Project Submission
+            Problem Statement
           </div>
           <h3 className="font-heading text-2xl font-semibold text-[#F4F8F6] uppercase sm:text-3xl lg:text-[34px]">
             {team.projectTitle}
@@ -121,45 +141,45 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
             {team.projectAbstract}
           </p>
 
-          {/* Key Architectural Metadata Strip (Unboxed definition list) */}
-          <dl className="grid grid-cols-2 gap-6 border-t border-white/[0.08] pt-6 sm:grid-cols-3">
+          {/* Key Metadata Definition List */}
+          <dl className="grid grid-cols-1 gap-6 border-t border-white/[0.08] pt-6 sm:grid-cols-3">
             <div>
               <dt className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#7E8E85] uppercase sm:text-xs">
-                Team Identifier
+                College Name
               </dt>
-              <dd className="font-eyebrow mt-1 text-sm font-semibold tabular-nums text-[#EBF3EE]">
-                {team.teamId}
+              <dd className="mt-1 font-sans text-sm font-medium text-[#EBF3EE]">
+                {team.college}
               </dd>
             </div>
             <div>
               <dt className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#7E8E85] uppercase sm:text-xs">
-                Registration ID
+                Departments
               </dt>
-              <dd className="font-eyebrow mt-1 text-sm font-semibold tabular-nums text-[#EBF3EE]">
-                {team.registrationId}
+              <dd className="mt-1 font-sans text-sm font-medium text-[#EBF3EE]">
+                {uniqueDepartments || team.department}
               </dd>
             </div>
             <div>
               <dt className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#7E8E85] uppercase sm:text-xs">
-                Registered Roster
+                Team Strength
               </dt>
               <dd className="font-eyebrow mt-1 text-sm font-semibold tabular-nums text-[#EBF3EE]">
-                {team.members.length} Participants
+                {team.members.length} Members
               </dd>
             </div>
           </dl>
         </div>
 
-        {/* Team Leader Card (Single-level elevation) */}
+        {/* Team Lead Card */}
         {leader && (
           <div className="rounded-xl border border-white/[0.08] bg-[#070909]/84 p-6 backdrop-blur-[2px] lg:col-span-5">
             <div className="flex items-center justify-between border-b border-white/[0.07] pb-4">
               <div>
                 <div className="font-eyebrow text-xs font-bold tracking-[0.16em] text-emerald-300 uppercase">
-                  Primary Point of Contact
+                  Team Lead
                 </div>
                 <h4 className="font-heading mt-1 text-2xl font-semibold text-[#F3F8F5] uppercase">
-                  Team Leader Details
+                  {leader.name}
                 </h4>
               </div>
               <UserCheck className="h-5 w-5 text-emerald-400/80" aria-hidden="true" />
@@ -167,73 +187,116 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
 
             <div className="mt-5 space-y-4">
               <div>
-                <div className="font-sans text-base font-semibold text-[#F1F6F3]">{leader.name}</div>
-                <div className="mt-0.5 font-sans text-xs text-[#8E9E95]">
-                  {leader.role} · {leader.department}
+                <div className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#7E8E85] uppercase">
+                  Department
+                </div>
+                <div className="mt-1 font-sans text-sm font-medium text-[#E2ECE6]">
+                  {leader.department}
                 </div>
               </div>
 
               <div className="space-y-2.5 border-t border-white/[0.07] pt-4 text-sm text-[#C1CEC7]">
-                <div className="flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 shrink-0 text-emerald-400/75" aria-hidden="true" />
-                  <span className="font-eyebrow truncate text-xs font-semibold">{leader.email}</span>
-                </div>
-                <div className="flex items-center gap-2.5">
+                <a
+                  href={`tel:${leader.phone.replace(/\s+/g, '')}`}
+                  className="flex items-center gap-2.5 transition-colors hover:text-emerald-300"
+                >
                   <Phone className="h-4 w-4 shrink-0 text-emerald-400/75" aria-hidden="true" />
-                  <span className="font-eyebrow text-xs font-semibold tabular-nums">{leader.phone}</span>
-                </div>
+                  <span className="font-eyebrow text-xs font-semibold tabular-nums">
+                    {leader.phone}
+                  </span>
+                </a>
+                <a
+                  href={`mailto:${leader.email}`}
+                  className="flex items-center gap-2.5 transition-colors hover:text-emerald-300"
+                >
+                  <Mail className="h-4 w-4 shrink-0 text-emerald-400/75" aria-hidden="true" />
+                  <span className="font-eyebrow truncate text-xs font-semibold">
+                    {leader.email}
+                  </span>
+                </a>
+                <a
+                  href={leader.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 transition-colors hover:text-emerald-300"
+                >
+                  <Linkedin className="h-4 w-4 shrink-0 text-emerald-400/75" aria-hidden="true" />
+                  <span className="font-eyebrow truncate text-xs font-semibold">
+                    {formatLinkedinHandle(leader.linkedin)}
+                  </span>
+                  <ExternalLink className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                </a>
               </div>
-
-              <p className="font-sans text-sm leading-relaxed text-[#7F8E86]">
-                Official pitching queue notifications and jury dispatch updates are routed directly
-                through the designated team leader.
-              </p>
             </div>
           </div>
         )}
       </div>
 
-      {/* Team Members Roster */}
+      {/* Team Members Roster (no individual work descriptions; shows Department, Mobile, Email, LinkedIn) */}
       <div className="space-y-4 border-t border-white/[0.08] pt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-heading text-2xl font-semibold text-[#F4F8F6] uppercase sm:text-3xl">
-            Registered Team Members
+            Team Members Details
           </h3>
           <span className="font-eyebrow text-xs font-semibold tabular-nums text-[#85958C] uppercase">
-            {team.members.length} Verified Roster Entries
+            {team.members.length} Registered Members
           </span>
         </div>
 
-        <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {team.members.map((member, index) => (
-            <div
+            <article
               key={member.id}
-              className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-12 sm:items-center"
+              className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#070909]/84 p-5 backdrop-blur-[2px]"
             >
-              <div className="flex items-baseline gap-3 sm:col-span-4">
-                <span className="font-eyebrow text-xs font-bold tabular-nums text-emerald-300/80">
-                  0{index + 1}
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate font-sans text-base font-semibold text-[#F1F6F3]">
-                    {member.name}
-                  </div>
-                  <div className="font-eyebrow mt-0.5 text-[11px] font-semibold text-[#84948B]">
-                    {member.isLeader ? 'Team Leader' : 'Finalist Member'} · {member.id}
+              <div className="flex items-start justify-between gap-3 border-b border-white/[0.07] pb-3.5">
+                <div className="flex items-baseline gap-3">
+                  <span className="font-eyebrow text-xs font-bold tabular-nums text-emerald-300/85">
+                    0{index + 1}
+                  </span>
+                  <div>
+                    <h4 className="font-heading text-xl font-semibold text-[#F4F8F6] uppercase sm:text-2xl">
+                      {member.name}
+                    </h4>
+                    <div className="mt-0.5 font-sans text-sm text-[#9FB0A6]">
+                      {member.department}
+                    </div>
                   </div>
                 </div>
+                <span className="font-eyebrow shrink-0 text-[11px] font-bold tracking-wider text-emerald-300 uppercase">
+                  {member.isLeader ? 'Team Lead' : 'Member'}
+                </span>
               </div>
 
-              <div className="font-sans text-sm text-[#B2C0B8] sm:col-span-4">
-                <div>{member.role}</div>
-                <div className="mt-0.5 text-xs text-[#7E8E85]">{member.department}</div>
-              </div>
+              <div className="space-y-2 text-xs text-[#C1CEC7]">
+                <a
+                  href={`tel:${member.phone.replace(/\s+/g, '')}`}
+                  className="font-eyebrow flex items-center gap-2.5 font-semibold tabular-nums transition-colors hover:text-emerald-300"
+                >
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-400/80" aria-hidden="true" />
+                  <span>{member.phone}</span>
+                </a>
 
-              <div className="font-eyebrow space-y-0.5 text-xs font-semibold text-[#9AA9A1] sm:col-span-4 sm:text-right">
-                <div className="truncate">{member.email}</div>
-                <div className="tabular-nums text-[#7C8B83]">{member.phone}</div>
+                <a
+                  href={`mailto:${member.email}`}
+                  className="font-eyebrow flex items-center gap-2.5 font-semibold transition-colors hover:text-emerald-300"
+                >
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-emerald-400/80" aria-hidden="true" />
+                  <span className="truncate">{member.email}</span>
+                </a>
+
+                <a
+                  href={member.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-eyebrow inline-flex items-center gap-2.5 font-semibold transition-colors hover:text-emerald-300"
+                >
+                  <Linkedin className="h-3.5 w-3.5 shrink-0 text-emerald-400/80" aria-hidden="true" />
+                  <span className="truncate">{formatLinkedinHandle(member.linkedin)}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                </a>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       </div>

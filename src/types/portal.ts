@@ -6,6 +6,7 @@ export type SectionId =
   | 'judges-panel'
   | 'help-desk'
   | 'assigned-volunteers'
+  | 'view-participants'
   | 'announcements';
 
 export interface CorridorSectionMeta {
@@ -22,10 +23,10 @@ export interface CorridorSectionMeta {
 export interface TeamMember {
   id: string;
   name: string;
-  role: string;
   department: string;
   email: string;
   phone: string;
+  linkedin: string;
   isLeader?: boolean;
 }
 
@@ -59,7 +60,7 @@ export interface TimelineEvent {
   highlights: string[];
 }
 
-export type MealCategory = 'Morning Refreshments' | 'Finalist Lunch' | 'Evening High Tea';
+export type MealCategory = 'Finalist Lunch';
 
 export interface FoodCoupon {
   id: string;
@@ -95,11 +96,25 @@ export interface JudgeProfile {
   seatCode: string;
   name: string;
   designation: string;
-  organization: string;
-  experience: string;
-  domain: string;
-  biography: string;
-  evaluationFocus: string[];
+  department: string;
+  college: string;
+  phone: string;
+  email: string;
+  linkedin: string;
+}
+
+export interface OrganisingMember {
+  id: string;
+  name: string;
+  role: string;
+  category: 'Event Coordination' | 'Technical Operations' | 'Registration Desk' | 'Hospitality & Meals' | 'Volunteers & Stage' | 'Emergency & Safety';
+  department: string;
+  college: string;
+  phone: string;
+  email: string;
+  linkedin: string;
+  location: string;
+  priority?: boolean;
 }
 
 export interface HelpDeskContact {
@@ -127,13 +142,12 @@ export interface VolunteerProfile {
   name: string;
   assignedTeamId: string;
   assignedTeamName: string;
-  supportCategory: string;
-  responsibilities: string[];
+  college: string;
+  department: string;
   contactPhone: string;
   contactEmail: string;
+  linkedin: string;
   stationLocation: string;
-  radioChannel: string;
-  contactInstructions: string[];
 }
 
 export interface AnnouncementItem {

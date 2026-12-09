@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckSquare, Clock, MapPin, Mic, Square } from 'lucide-react';
+import { BookOpen, CheckSquare, Clock, MapPin, Mic, Square } from 'lucide-react';
 import type { ParticipantTeam, PitchingSlot } from '../../types/portal';
 
 interface PitchingSlotsSectionProps {
@@ -13,6 +13,14 @@ const STAGE_CHECKLIST = [
   { id: 'adapters', label: 'HDMI / USB-C display output and live demo fallback tested' },
   { id: 'wing', label: 'Entire team assembled at Stage Left Holding Wing 15 min prior' },
   { id: 'roles', label: 'Speaker handoff and 3-minute Jury Q&A lead designated' },
+];
+
+const PITCHING_INSTRUCTIONS = [
+  'Total slot duration is strictly 10 minutes: 7 minutes live pitch + working prototype demo, followed by 3 minutes Jury Q&A.',
+  'A warning chime sounds at the 6-minute mark during presentation; microphones and timers conclude promptly at 7 minutes.',
+  'All 4 team members must report to the Stage Left Holding Wing at least 15 minutes before their assigned reporting time.',
+  'Demonstrate your working prototype live first—keep presentation slides crisp (problem statement, architecture, validation, and impact).',
+  'Submit an offline PDF/PPTX copy of your pitch deck at the Stage Alpha Console before 3:15 PM to avoid HDMI switchover delays.',
 ];
 
 export const PitchingSlotsSection: React.FC<PitchingSlotsSectionProps> = ({
@@ -38,7 +46,7 @@ export const PitchingSlotsSection: React.FC<PitchingSlotsSectionProps> = ({
           Pitching Slot Not Assigned Yet
         </h3>
         <p className="mx-auto mt-1.5 max-w-md font-sans text-base text-[#8E9E95]">
-          Load a finalist team profile to view your stage sequence, reporting call, and live
+          Load a finalist team profile to view your stage sequence, duration, instructions, and live
           queue indicators.
         </p>
       </div>
@@ -83,7 +91,7 @@ export const PitchingSlotsSection: React.FC<PitchingSlotsSectionProps> = ({
             <div className="font-eyebrow text-xs font-semibold tracking-wider text-[#8AA094] uppercase">
               Reporting Call
             </div>
-            <div className="font-eyebrow mt-1 text-base font-bold tabular-nums text-emerald-300">
+            <div className="font-hero mt-1 text-2xl tabular-nums text-emerald-300 sm:text-3xl">
               {assignedSlot.reportingTime}
             </div>
           </div>
@@ -133,10 +141,30 @@ export const PitchingSlotsSection: React.FC<PitchingSlotsSectionProps> = ({
               </span>
             </dd>
             <p className="mt-1 font-sans text-xs text-[#7E9287]">
-              Track live transition speed with your assigned volunteer
+              Total Stage Window: 10 minutes per finalist team
             </p>
           </div>
         </dl>
+      </div>
+
+      {/* Pitching Instructions Panel */}
+      <div className="rounded-xl border border-white/[0.08] bg-[#070909]/84 p-6 backdrop-blur-[2px]">
+        <div className="flex items-center gap-2 text-emerald-300">
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
+          <span className="font-eyebrow text-xs font-bold tracking-[0.18em] uppercase sm:text-[13px]">
+            Pitching Guidelines &amp; Stage Instructions
+          </span>
+        </div>
+        <ol className="mt-4 grid grid-cols-1 gap-3.5 font-sans text-sm leading-relaxed text-[#C2CFC8] md:grid-cols-2">
+          {PITCHING_INSTRUCTIONS.map((rule, idx) => (
+            <li key={rule} className="flex items-start gap-3">
+              <span className="font-eyebrow mt-0.5 text-xs font-bold tabular-nums text-emerald-300">
+                0{idx + 1}
+              </span>
+              <span>{rule}</span>
+            </li>
+          ))}
+        </ol>
       </div>
 
       {/* Sequence Queue & Readiness Split */}

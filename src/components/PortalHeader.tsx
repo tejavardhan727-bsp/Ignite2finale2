@@ -76,15 +76,15 @@ export const PortalHeader: React.FC<PortalHeaderProps> = ({
             </span>
           </button>
 
-          {/* CENTER (DESKTOP): Sleek single-row nav links (Poppins 500–600, 15–17px) */}
+          {/* CENTER (DESKTOP): Sleek single-row nav links (Poppins 500–600) */}
           <nav
             aria-label="Portal sections"
-            className="hidden items-center gap-4 lg:flex xl:gap-6"
+            className="hidden items-center gap-2.5 lg:flex xl:gap-4 2xl:gap-5"
           >
             <button
               type="button"
               onClick={handleHomeClick}
-              className={`relative cursor-pointer py-1.5 font-sans text-[15px] font-medium tracking-wide transition-colors xl:text-[16px] ${
+              className={`relative cursor-pointer py-1.5 font-sans text-[13px] font-medium tracking-wide whitespace-nowrap transition-colors xl:text-[14px] 2xl:text-[15px] ${
                 isAtEntry && !isExploring
                   ? 'font-semibold text-[#FFFFFF]'
                   : 'text-[#DBD8CC]/75 hover:text-[#FFFFFF]'
@@ -103,7 +103,7 @@ export const PortalHeader: React.FC<PortalHeaderProps> = ({
                   key={sec.id}
                   type="button"
                   onClick={() => handleNavClick(sec.id)}
-                  className={`relative cursor-pointer py-1.5 font-sans text-[15px] font-medium tracking-wide whitespace-nowrap transition-colors xl:text-[16px] ${
+                  className={`relative cursor-pointer py-1.5 font-sans text-[13px] font-medium tracking-wide whitespace-nowrap transition-colors xl:text-[14px] 2xl:text-[15px] ${
                     isCurrent
                       ? 'font-semibold text-[#FFFFFF]'
                       : 'text-[#DBD8CC]/75 hover:text-[#FFFFFF]'

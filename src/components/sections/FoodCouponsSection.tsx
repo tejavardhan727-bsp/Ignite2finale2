@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Download, QrCode, RotateCcw, ScanLine } from 'lucide-react';
-import type { FoodCoupon, MealCategory, ParticipantTeam } from '../../types/portal';
+import type { FoodCoupon, ParticipantTeam } from '../../types/portal';
 import { buildCouponSvgDataUrl, generateCouponQrMatrix } from '../../utils/qrGenerator';
 
 interface FoodCouponsSectionProps {
@@ -9,13 +9,6 @@ interface FoodCouponsSectionProps {
   onToggleRedeem: (couponId: string) => void;
   onResetCoupons: () => void;
 }
-
-const MEAL_FILTERS: Array<'All' | MealCategory> = [
-  'All',
-  'Morning Refreshments',
-  'Finalist Lunch',
-  'Evening High Tea',
-];
 
 const CouponQrSvg: React.FC<{ payload: string; label: string }> = ({ payload, label }) => {
   const matrix = useMemo(() => generateCouponQrMatrix(payload), [payload]);
@@ -55,16 +48,13 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
   onToggleRedeem,
   onResetCoupons,
 }) => {
-  const [mealFilter, setMealFilter] = useState<'All' | MealCategory>('All');
   const [memberFilter, setMemberFilter] = useState<string>('All');
 
   const filteredCoupons = useMemo(() => {
     return coupons.filter((coupon) => {
-      const mealMatch = mealFilter === 'All' || coupon.mealCategory === mealFilter;
-      const memberMatch = memberFilter === 'All' || coupon.participantId === memberFilter;
-      return mealMatch && memberMatch;
+      return memberFilter === 'All' || coupon.participantId === memberFilter;
     });
-  }, [coupons, mealFilter, memberFilter]);
+  }, [coupons, memberFilter]);
 
   const redeemedCount = coupons.filter((c) => c.status === 'Redeemed').length;
   const availableCount = coupons.length - redeemedCount;
@@ -85,11 +75,10 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
       <div className="rounded-xl border border-white/[0.08] bg-[#070909]/84 px-6 py-14 text-center backdrop-blur-[2px]">
         <QrCode className="mx-auto h-8 w-8 text-emerald-400/60" aria-hidden="true" />
         <h3 className="mt-3 font-heading text-2xl font-semibold text-[#F2F7F4] uppercase">
-          No Digital Food Coupons Issued
+          No Lunch Food Coupons Issued
         </h3>
         <p className="mx-auto mt-1.5 max-w-md font-sans text-base text-[#8E9E95]">
-          Once a finalist team roster is loaded, individual QR-coded passes for Morning
-          Refreshments, Finalist Lunch, and Evening High Tea appear automatically here.
+          Once a finalist team roster is loaded, one digital lunch coupon per member appears here.
         </p>
       </div>
     );
@@ -97,7 +86,7 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Header Summary & Controls */}
+      {/* Header Summary & Member Filter */}
       <div className="flex flex-col justify-between gap-5 border-b border-white/[0.08] pb-6 lg:flex-row lg:items-end">
         <div className="space-y-2">
           <div className="font-eyebrow flex flex-wrap items-center gap-2.5 text-xs font-semibold tracking-wider text-[#8D9D94] uppercase">
@@ -105,77 +94,50 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
               {availableCount} Available
             </span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{redeemedCount} Redeemed (Demo)</span>
+            <span className="tabular-nums">{redeemedCount} Redeemed</span>
             <span aria-hidden="true">·</span>
-            <span>{team.members.length} Registered Participants</span>
+            <span>{coupons.length} Lunch Coupons (1 per Member)</span>
           </div>
           <p className="max-w-2xl font-sans text-base leading-relaxed text-[#B2C0B8]">
-            Every registered finalist receives a unique QR pass per meal category. Passes start
-            unredeemed; volunteers verify and mark each coupon at the dining counter.
+            Each registered team member receives one individual digital lunch coupon valid at the
+            PESCE Hospitality Dining Hall during the 12:45 PM – 1:30 PM lunch break.
           </p>
         </div>
 
-        {redeemedCount > 0 && (
-          <button
-            type="button"
-            onClick={onResetCoupons}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] px-4 py-2 font-sans text-[13px] font-semibold text-[#D6E2DC] whitespace-nowrap transition-colors hover:border-emerald-400/40 hover:text-emerald-200 sm:text-sm"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Reset Demo Redemptions
-          </button>
-        )}
-      </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <label htmlFor="coupon-member-filter" className="text-xs text-[#8D9D94] whitespace-nowrap">
+              Member
+            </label>
+            <select
+              id="coupon-member-filter"
+              value={memberFilter}
+              onChange={(e) => setMemberFilter(e.target.value)}
+              className="rounded-lg border border-white/[0.1] bg-[#060807]/60 px-3 py-2 text-xs text-[#ECF3EF] focus:border-emerald-400/50 focus:outline-none"
+            >
+              <option value="All">All Team Members ({coupons.length})</option>
+              {team.members.slice(0, 4).map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {/* Filters Row */}
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-        <div
-          role="tablist"
-          aria-label="Filter by meal category"
-          className="flex flex-wrap items-center gap-1 rounded-lg border border-white/[0.08] bg-[#070909]/84 p-1 backdrop-blur-[2px]"
-        >
-          {MEAL_FILTERS.map((cat) => {
-            const active = mealFilter === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setMealFilter(cat)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-emerald-500 text-[#04120C]'
-                    : 'text-[#96A59D] hover:text-[#EEF5F1]'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <label htmlFor="coupon-member-filter" className="text-xs text-[#8D9D94] whitespace-nowrap">
-            Participant
-          </label>
-          <select
-            id="coupon-member-filter"
-            value={memberFilter}
-            onChange={(e) => setMemberFilter(e.target.value)}
-            className="rounded-lg border border-white/[0.1] bg-[#060807]/60 px-3 py-2 text-xs text-[#ECF3EF] focus:border-emerald-400/50 focus:outline-none"
-          >
-            <option value="All">All Team Members ({team.members.length})</option>
-            {team.members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
+          {redeemedCount > 0 && (
+            <button
+              type="button"
+              onClick={onResetCoupons}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] px-4 py-2 font-sans text-[13px] font-semibold text-[#D6E2DC] whitespace-nowrap transition-colors hover:border-emerald-400/40 hover:text-emerald-200 sm:text-sm"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset Redemptions
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Digital QR Coupon Cards Grid */}
+      {/* 4 Lunch QR Coupon Cards Grid (2x2 on Desktop) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {filteredCoupons.map((coupon) => {
           const isRedeemed = coupon.status === 'Redeemed';
@@ -207,7 +169,7 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
                   ) : (
                     <span className="inline-flex items-center gap-1 text-emerald-300">
                       <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
-                      Available for Scan
+                      Available for Lunch
                     </span>
                   )}
                 </div>
@@ -225,11 +187,11 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
                 </div>
 
                 <div className="space-y-1 border-t border-white/[0.07] pt-3 font-sans text-sm text-[#9AA9A1]">
-                  <div>Window: {coupon.availabilityWindow}</div>
+                  <div>Lunch Window: {coupon.availabilityWindow}</div>
                   <div>Counter: {coupon.counterLocation}</div>
                   {isRedeemed && coupon.redeemedAt && (
                     <div className="font-eyebrow text-[11px] font-semibold text-emerald-300/80">
-                      Demo scan logged at {coupon.redeemedAt}
+                      Scan logged at {coupon.redeemedAt}
                     </div>
                   )}
                 </div>
@@ -244,7 +206,7 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
                         : 'border border-emerald-400/30 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
                     }`}
                   >
-                    {isRedeemed ? 'Restore Available' : 'Simulate Scan'}
+                    {isRedeemed ? 'Restore Available' : 'Mark Redeemed'}
                   </button>
 
                   <button
@@ -263,7 +225,7 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
                 <div className={isRedeemed ? 'opacity-45 grayscale' : ''}>
                   <CouponQrSvg
                     payload={payload}
-                    label={`${coupon.participantName} ${coupon.mealCategory}`}
+                    label={`${coupon.participantName} Lunch Coupon`}
                   />
                 </div>
                 <span className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#7C8C84]">
@@ -273,45 +235,6 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
             </article>
           );
         })}
-      </div>
-
-      {/* Clear Scanning & Redemption Instructions */}
-      <div className="border-t border-white/[0.08] pt-6">
-        <h3 className="font-heading text-2xl font-semibold text-[#F4F8F6] uppercase sm:text-3xl">
-          Scanning &amp; Redemption Instructions
-        </h3>
-        <ol className="mt-4 grid grid-cols-1 gap-5 font-sans text-base text-[#A5B4AC] md:grid-cols-3">
-          <li className="space-y-1.5">
-            <div className="font-eyebrow text-xs font-bold tracking-[0.16em] text-emerald-300 uppercase">
-              Step 01
-            </div>
-            <div className="font-semibold text-[#E8F1EC]">Select Participant Pass</div>
-            <p className="text-sm leading-relaxed text-[#8B9B92]">
-              Filter by your name and the active meal window, or save the SVG QR pass to your
-              device before heading to the hospitality lounge.
-            </p>
-          </li>
-          <li className="space-y-1.5">
-            <div className="font-eyebrow text-xs font-bold tracking-[0.16em] text-emerald-300 uppercase">
-              Step 02
-            </div>
-            <div className="font-semibold text-[#E8F1EC]">Present at Designated Counter</div>
-            <p className="text-sm leading-relaxed text-[#8B9B92]">
-              Increase screen brightness at the counter and show your unique QR alongside your
-              IGNITE 2.0 finalist lanyard for instant verification.
-            </p>
-          </li>
-          <li className="space-y-1.5">
-            <div className="font-eyebrow text-xs font-bold tracking-[0.16em] text-emerald-300 uppercase">
-              Step 03
-            </div>
-            <div className="font-semibold text-[#E8F1EC]">Single-Use Confirmation</div>
-            <p className="text-sm leading-relaxed text-[#8B9B92]">
-              Each meal pass is valid for one redemption per participant. Contact the Hospitality
-              Help Desk in Section 06 for any dietary or scanning issues.
-            </p>
-          </li>
-        </ol>
       </div>
     </div>
   );

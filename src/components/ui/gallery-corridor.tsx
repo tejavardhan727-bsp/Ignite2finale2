@@ -989,19 +989,58 @@ void main() {
 }
 `;
 
-const detectSoftwareWebGL = () => {
-  try {
-    const probe = document.createElement("canvas").getContext("webgl2");
-    if (!probe) return true;
-    const ext = probe.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probe.RENDERER;
-    const gpu = String(probe.getParameter(param));
-    probe.getExtension("WEBGL_lose_context")?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return false;
-  }
+type AcquiredWebGL = {
+  canvas: HTMLCanvasElement;
+  gl: WebGL2RenderingContext | WebGLRenderingContext;
+  isSoftwareGl: boolean;
 };
+
+// Safely acquire ONE WebGL context on a fresh canvas without ever calling loseContext()
+function acquireSafeWebGLContext(mount: HTMLElement): AcquiredWebGL | null {
+  const tryCreate = (antialias: boolean): AcquiredWebGL | null => {
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.className = "absolute inset-0 block size-full";
+    mount.appendChild(canvas);
+
+    const attrs: WebGLContextAttributes = {
+      alpha: false,
+      antialias,
+      depth: true,
+      stencil: false,
+      powerPreference: "default",
+      failIfMajorPerformanceCaveat: false,
+    };
+
+    let gl: WebGL2RenderingContext | WebGLRenderingContext | null = null;
+    try {
+      gl =
+        (canvas.getContext("webgl2", attrs) as WebGL2RenderingContext | null) ||
+        (canvas.getContext("webgl", attrs) as WebGLRenderingContext | null);
+    } catch {
+      gl = null;
+    }
+
+    if (!gl || gl.isContextLost?.()) {
+      if (canvas.parentNode === mount) mount.removeChild(canvas);
+      return null;
+    }
+
+    let isSoftwareGl = false;
+    try {
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+      const gpu = String(gl.getParameter(param));
+      isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    } catch {
+      isSoftwareGl = false;
+    }
+
+    return { canvas, gl, isSoftwareGl };
+  };
+
+  return tryCreate(true) ?? tryCreate(false);
+}
 
 type Api = {
   goHome: () => void;
@@ -1010,6 +1049,7 @@ type Api = {
   stepSection: (dir: 1 | -1) => void;
   dismissOrganiser: () => void;
   updateLabels: (nextItems: CorridorItem[]) => void;
+  resumeLoop: () => void;
 };
 
 export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridorProps>(
@@ -1030,7 +1070,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
     ref
   ) {
     const rootRef = useRef<HTMLDivElement>(null);
-    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const canvasMountRef = useRef<HTMLDivElement>(null);
     const api = useRef<Api | null>(null);
 
     const [active, setActive] = useState(0);
@@ -1039,6 +1079,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
     const [hoveringOrganiser, setHoveringOrganiser] = useState(false);
     const [squareExploreTopPct, setSquareExploreTopPct] = useState<number>(68);
     const [atEntry, setAtEntry] = useState(true);
+    const [webglFallback, setWebglFallback] = useState(false);
 
     const itemsRef = useRef(items);
     itemsRef.current = items;
@@ -1074,21 +1115,281 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
     }, [items]);
 
     useEffect(() => {
-      const root = rootRef.current;
-      const canvas = canvasRef.current;
-      if (!root || !canvas || !n) return;
+      if (!isExploring && !disableKeyboard) {
+        api.current?.resumeLoop();
+      }
+    }, [isExploring, disableKeyboard, entered]);
 
-      const isSoftwareGl = detectSoftwareWebGL();
+    useEffect(() => {
+      const root = rootRef.current;
+      const mount = canvasMountRef.current;
+      if (!root || !mount || !n) return;
+
+      mount.innerHTML = "";
+
+      const initFallback2D = () => {
+        setWebglFallback(true);
+        const canvas2d = document.createElement("canvas");
+        canvas2d.setAttribute("aria-hidden", "true");
+        canvas2d.className = "absolute inset-0 block size-full";
+        mount.appendChild(canvas2d);
+        const ctx2d = canvas2d.getContext("2d");
+
+        let disposed2d = false;
+        let raf2d = 0;
+        let camT = 0;
+        let targetCamT = 0;
+        let activeIdx2d = 0;
+        let presentedIdx2d: number | null = null;
+        let atEntry2d = true;
+        let showReplay2d = true;
+        let w = 1;
+        let h = 1;
+        let phase = 0;
+        let lastTs = performance.now();
+        let settleId = 0;
+
+        onAtEntryChangeRef.current?.(true);
+        onShowReplayChangeRef.current?.(true);
+
+        const stopTForSlot = (slot: number) => START + slot * SPACING - BACK;
+
+        const scheduleSettle2d = () => {
+          clearTimeout(settleId);
+          settleId = window.setTimeout(() => {
+            if (disposed2d || targetCamT < START - PROXIMITY_RANGE * 1.2) return;
+            const nearestSlot = Math.max(0, Math.round((targetCamT + BACK - START) / SPACING));
+            const nearestStop = stopTForSlot(nearestSlot);
+            if (Math.abs(targetCamT - nearestStop) <= SETTLE_WINDOW) {
+              targetCamT = nearestStop;
+            }
+          }, 220);
+        };
+
+        const goHome2d = () => {
+          clearTimeout(settleId);
+          targetCamT = 0;
+        };
+        const enterWithWarp2d = () => {
+          clearTimeout(settleId);
+          targetCamT = 3.2;
+        };
+        const goToSection2d = (idx: number) => {
+          clearTimeout(settleId);
+          targetCamT = stopTForSlot(Math.max(0, idx));
+        };
+        const stepSection2d = (dir: 1 | -1) => {
+          clearTimeout(settleId);
+          if (targetCamT < START - BACK - 4 && dir === 1) {
+            targetCamT = stopTForSlot(0);
+            return;
+          }
+          const curSlot = Math.max(0, Math.round((targetCamT + BACK - START) / SPACING));
+          targetCamT = stopTForSlot(Math.max(0, curSlot + dir));
+        };
+
+        const drawTunnel2d = (now: number) => {
+          if (disposed2d) return;
+          const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+          lastTs = now;
+          camT += (targetCamT - camT) * (1 - Math.exp(-dt * 6.5));
+          phase += dt * 0.8 + (targetCamT - camT) * 0.08;
+
+          const nextAtEntry = camT < 6.0;
+          if (nextAtEntry !== atEntry2d) {
+            atEntry2d = nextAtEntry;
+            setAtEntry(nextAtEntry);
+            onAtEntryChangeRef.current?.(nextAtEntry);
+          }
+          const nextReplay = camT < 11.0;
+          if (nextReplay !== showReplay2d) {
+            showReplay2d = nextReplay;
+            onShowReplayChangeRef.current?.(nextReplay);
+          }
+
+          const rawSlot = (camT + BACK - START) / SPACING;
+          const nearestSlot = Math.max(0, Math.round(rawSlot));
+          const nextActive = ((nearestSlot % n) + n) % n;
+          if (nextActive !== activeIdx2d) {
+            activeIdx2d = nextActive;
+            setActive(nextActive);
+            onActiveChangeRef.current?.(nextActive);
+          }
+
+          const stopT = stopTForSlot(nearestSlot);
+          const dist = Math.abs(camT - stopT);
+          const nextPresented =
+            camT >= START - PROXIMITY_RANGE && dist <= PROXIMITY_RANGE * 0.65
+              ? nextActive
+              : null;
+          if (nextPresented !== presentedIdx2d) {
+            presentedIdx2d = nextPresented;
+            setPresentedIndex(nextPresented);
+          }
+
+          if (ctx2d && !isExploringRef.current && !disableKeyboardRef.current) {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const maxR = Math.hypot(w, h) * 0.62;
+            const bgGrad = ctx2d.createRadialGradient(cx, cy, 4, cx, cy, maxR);
+            bgGrad.addColorStop(0, "#123D27");
+            bgGrad.addColorStop(0.28, "#0B2418");
+            bgGrad.addColorStop(1, "#06130D");
+            ctx2d.fillStyle = bgGrad;
+            ctx2d.fillRect(0, 0, w, h);
+
+            ctx2d.save();
+            for (let k = 0; k < 8; k += 1) {
+              const ang = (k / 8) * Math.PI * 2;
+              ctx2d.strokeStyle = k % 2 === 0 ? "rgba(32, 199, 106, 0.25)" : "rgba(18, 61, 39, 0.45)";
+              ctx2d.lineWidth = k % 2 === 0 ? 1.5 : 1;
+              ctx2d.beginPath();
+              ctx2d.moveTo(cx + Math.cos(ang) * 18, cy + Math.sin(ang) * 18);
+              ctx2d.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+              ctx2d.stroke();
+            }
+
+            const ringCount = 14;
+            for (let rIdx = 0; rIdx < ringCount; rIdx += 1) {
+              const frac = (rIdx + ((phase * 0.45 + camT * 0.14) % 1 + 1) % 1) / ringCount;
+              const radius = 16 + Math.pow(frac, 1.85) * maxR;
+              const lit = rIdx % 3 === 0;
+              ctx2d.strokeStyle = lit
+                ? `rgba(82, 255, 145, ${0.12 + frac * 0.42})`
+                : `rgba(32, 199, 106, ${0.08 + frac * 0.18})`;
+              ctx2d.lineWidth = lit ? 2 : 1;
+              ctx2d.beginPath();
+              ctx2d.arc(cx, cy, radius, 0, Math.PI * 2);
+              ctx2d.stroke();
+            }
+            ctx2d.restore();
+          }
+
+          if (!isExploringRef.current && !disableKeyboardRef.current) {
+            raf2d = requestAnimationFrame(drawTunnel2d);
+          }
+        };
+
+        const run2d = () => {
+          cancelAnimationFrame(raf2d);
+          if (disposed2d) return;
+          lastTs = performance.now();
+          raf2d = requestAnimationFrame(drawTunnel2d);
+        };
+
+        const resize2d = () => {
+          w = Math.max(1, root.clientWidth);
+          h = Math.max(1, root.clientHeight);
+          canvas2d.width = w;
+          canvas2d.height = h;
+          setSquareExploreTopPct(w / h < 0.85 ? 74 : 73);
+        };
+
+        const onWheel2d = (e: WheelEvent) => {
+          if (!enteredRef.current || heroVisibleRef.current || isExploringRef.current || disableKeyboardRef.current) return;
+          const delta = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
+          e.preventDefault();
+          targetCamT = Math.max(0, targetCamT + delta * 0.045);
+          scheduleSettle2d();
+        };
+
+        const onKey2d = (e: KeyboardEvent) => {
+          if (!enteredRef.current || heroVisibleRef.current || isExploringRef.current || disableKeyboardRef.current) return;
+          if (["ArrowDown", "ArrowRight", "PageDown"].includes(e.key)) {
+            stepSection2d(1);
+            e.preventDefault();
+          } else if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) {
+            stepSection2d(-1);
+            e.preventDefault();
+          } else if (e.key === "Home") {
+            goHome2d();
+            e.preventDefault();
+          }
+        };
+
+        const drag2d = { id: -1, y: 0, moved: false };
+        const onDown2d = (e: PointerEvent) => {
+          if (!enteredRef.current || heroVisibleRef.current || isExploringRef.current || disableKeyboardRef.current) return;
+          drag2d.id = e.pointerId;
+          drag2d.y = e.clientY;
+          drag2d.moved = false;
+        };
+        const onMove2d = (e: PointerEvent) => {
+          if (drag2d.id !== e.pointerId || !e.buttons) return;
+          const dy = e.clientY - drag2d.y;
+          if (!drag2d.moved && Math.abs(dy) > 5) {
+            drag2d.moved = true;
+            canvas2d.setPointerCapture(e.pointerId);
+          }
+          if (!drag2d.moved) return;
+          targetCamT = Math.max(0, targetCamT - (dy * 42) / Math.max(h, 300));
+          drag2d.y = e.clientY;
+        };
+        const onUp2d = (e: PointerEvent) => {
+          if (drag2d.id !== e.pointerId) return;
+          drag2d.id = -1;
+          if (drag2d.moved) scheduleSettle2d();
+        };
+
+        api.current = {
+          goHome: goHome2d,
+          enterWithWarp: enterWithWarp2d,
+          goToSection: goToSection2d,
+          stepSection: stepSection2d,
+          dismissOrganiser: () => setFocusedOrganiser(null),
+          updateLabels: () => {},
+          resumeLoop: run2d,
+        };
+
+        const ro = new ResizeObserver(resize2d);
+        ro.observe(root);
+        root.addEventListener("wheel", onWheel2d, { passive: false });
+        window.addEventListener("keydown", onKey2d);
+        canvas2d.addEventListener("pointerdown", onDown2d);
+        canvas2d.addEventListener("pointermove", onMove2d);
+        canvas2d.addEventListener("pointerup", onUp2d);
+        canvas2d.addEventListener("pointercancel", onUp2d);
+        resize2d();
+        run2d();
+
+        return () => {
+          disposed2d = true;
+          cancelAnimationFrame(raf2d);
+          clearTimeout(settleId);
+          api.current = null;
+          ro.disconnect();
+          root.removeEventListener("wheel", onWheel2d);
+          window.removeEventListener("keydown", onKey2d);
+          canvas2d.removeEventListener("pointerdown", onDown2d);
+          canvas2d.removeEventListener("pointermove", onMove2d);
+          canvas2d.removeEventListener("pointerup", onUp2d);
+          canvas2d.removeEventListener("pointercancel", onUp2d);
+          if (canvas2d.parentNode === mount) mount.removeChild(canvas2d);
+        };
+      };
+
+      const acquired = acquireSafeWebGLContext(mount);
+      if (!acquired) {
+        return initFallback2D();
+      }
+
+      const { canvas, gl, isSoftwareGl } = acquired;
       let renderer: WebGLRenderer;
       try {
         renderer = new WebGLRenderer({
           canvas,
+          context: gl,
           antialias: !isSoftwareGl,
-          powerPreference: "high-performance",
+          powerPreference: "default",
         });
       } catch {
-        return;
+        if (canvas.parentNode === mount) mount.removeChild(canvas);
+        return initFallback2D();
       }
+
+      setWebglFallback(false);
+      let contextLost = false;
+      let hasRenderedWarmFrame = false;
 
       const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
       // Two-pass scene separation: bgScene renders tunnel + ribs; fgScene renders content after depth clear
@@ -1422,6 +1723,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         stepSection,
         dismissOrganiser: () => setFocusedOrganiserIndex(null),
         updateLabels,
+        resumeLoop: () => run(),
       };
 
       if (typeof document !== "undefined" && "fonts" in document) {
@@ -1431,19 +1733,30 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       }
 
       const afterDraw = (cb: () => void) => {
-        const gl = renderer.getContext() as WebGL2RenderingContext;
-        const sync = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        gl.flush();
+        if (disposed || !visible || contextLost || gl.isContextLost?.()) return;
+        const sync =
+          "fenceSync" in gl && typeof (gl as WebGL2RenderingContext).fenceSync === "function"
+            ? (gl as WebGL2RenderingContext).fenceSync(
+                (gl as WebGL2RenderingContext).SYNC_GPU_COMMANDS_COMPLETE,
+                0
+              )
+            : null;
+        gl.flush?.();
         const poll = () => {
-          if (disposed || !visible) {
-            if (sync) gl.deleteSync(sync);
+          if (disposed || !visible || contextLost || gl.isContextLost?.()) {
+            if (sync && "deleteSync" in gl) (gl as WebGL2RenderingContext).deleteSync(sync);
             return;
           }
-          const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-          if (state === gl.UNSIGNALED) {
+          if (!sync) {
+            frameId = window.setTimeout(cb, 80);
+            return;
+          }
+          const wgl2 = gl as WebGL2RenderingContext;
+          const state = wgl2.getSyncParameter(sync, wgl2.SYNC_STATUS);
+          if (state === wgl2.UNSIGNALED) {
             frameId = window.setTimeout(poll, 5);
           } else {
-            if (sync) gl.deleteSync(sync);
+            wgl2.deleteSync(sync);
             frameId = window.setTimeout(cb, 80);
           }
         };
@@ -1451,7 +1764,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       };
 
       const tick = (now: number) => {
-        if (disposed || !visible) return;
+        if (disposed || !visible || contextLost || gl.isContextLost?.()) return;
         const dt = clamp((now - last) / 1000, 0, 0.05);
         last = now;
 
@@ -1762,6 +2075,12 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         // Pass 2: Clear depth so background strips NEVER overlap foreground content sections/organisers
         renderer.clearDepth();
         renderer.render(fgScene, camera);
+        hasRenderedWarmFrame = true;
+
+        // Pause WebGL loop while completely covered by Intro Video or Section Overlay to prevent GPU context loss
+        if (isExploringRef.current || disableKeyboardRef.current) {
+          return;
+        }
 
         if (isSoftwareGl) {
           afterDraw(() => tick(performance.now()));
@@ -1773,7 +2092,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       const run = () => {
         cancelAnimationFrame(frameId);
         clearTimeout(frameId);
-        if (!visible || disposed) return;
+        if (!visible || disposed || contextLost) return;
+        if (hasRenderedWarmFrame && (isExploringRef.current || disableKeyboardRef.current)) return;
         last = performance.now();
         frameId = requestAnimationFrame(tick);
       };
@@ -1953,6 +2273,17 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         }
       };
 
+      const onContextLost = (e: Event) => {
+        e.preventDefault();
+        contextLost = true;
+        cancelAnimationFrame(frameId);
+        clearTimeout(frameId);
+      };
+      const onContextRestored = () => {
+        contextLost = false;
+        run();
+      };
+
       const resizeObserver = new ResizeObserver(resize);
       resizeObserver.observe(root);
       const intersection = new IntersectionObserver(([entry]) => {
@@ -1962,6 +2293,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       intersection.observe(root);
       root.addEventListener("wheel", onWheel, { passive: false });
       window.addEventListener("keydown", onKey);
+      canvas.addEventListener("webglcontextlost", onContextLost);
+      canvas.addEventListener("webglcontextrestored", onContextRestored);
       canvas.addEventListener("pointerdown", onDown);
       canvas.addEventListener("pointermove", onMove);
       canvas.addEventListener("pointerup", onUp);
@@ -1986,6 +2319,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         intersection.disconnect();
         root.removeEventListener("wheel", onWheel);
         window.removeEventListener("keydown", onKey);
+        canvas.removeEventListener("webglcontextlost", onContextLost);
+        canvas.removeEventListener("webglcontextrestored", onContextRestored);
         canvas.removeEventListener("pointerdown", onDown);
         canvas.removeEventListener("pointermove", onMove);
         canvas.removeEventListener("pointerup", onUp);
@@ -2012,6 +2347,9 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           pc.mesh.material.dispose();
         }
         renderer.dispose();
+        if (canvas.parentNode === mount) {
+          mount.removeChild(canvas);
+        }
       };
     }, [n]);
 
@@ -2035,7 +2373,41 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           )}
           {...props}
         >
-          <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block size-full" />
+          <div ref={canvasMountRef} aria-hidden="true" className="absolute inset-0 size-full" />
+
+          {/* 2D FALLBACK CENTERED SECTION CARD WHEN WEBGL IS UNAVAILABLE/BLOCKED */}
+          <AnimatePresence>
+            {webglFallback &&
+              entered &&
+              !heroVisible &&
+              presentedIndex !== null &&
+              !isExploring &&
+              items[presentedIndex] && (
+                <motion.div
+                  key={`fallback-card-${presentedIndex}`}
+                  initial={{ opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.94 }}
+                  transition={{ duration: 0.25 }}
+                  className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center px-6"
+                >
+                  <div className="relative h-[min(56vw,430px)] w-[min(82vw,430px)] overflow-hidden border-2 border-[#D8A74A]/80 bg-[#040505] shadow-[0_24px_80px_rgba(0,0,0,0.9)]">
+                    {items[presentedIndex].imageSrc && (
+                      <img
+                        src={items[presentedIndex].imageSrc}
+                        alt={items[presentedIndex].title}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#040505] via-[#040505]/85 to-transparent px-4 pt-12 pb-16 text-center">
+                      <h2 className="font-heading text-2xl font-bold tracking-wide text-[#F7F5EE] uppercase sm:text-3xl">
+                        {items[presentedIndex].title}
+                      </h2>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+          </AnimatePresence>
 
           {/* CENTERED ORGANISER DISMISS BAR (No Explore More button per requirement!) */}
           <AnimatePresence>

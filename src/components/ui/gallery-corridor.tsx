@@ -7,7 +7,7 @@ import {
   type ComponentProps,
 } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, ChevronDown, X } from "lucide-react";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -1482,7 +1482,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           scrollPhase += vel * dt * 0.45 + dt * 0.65;
         }
 
-        const nextAtEntry = camT < 3.6;
+        const nextAtEntry = camT < 6.0;
         if (nextAtEntry !== atEntryLocal) {
           atEntryLocal = nextAtEntry;
           setAtEntry(nextAtEntry);
@@ -2088,6 +2088,43 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                 </button>
               </motion.div>
             )}
+          </AnimatePresence>
+
+          {/* MINIMAL SCROLL-TO-ENTER PROMPT AT TUNNEL ENTRANCE AFTER PAGE PEEL-OFF */}
+          <AnimatePresence>
+            {entered &&
+              !heroVisible &&
+              atEntry &&
+              !focusedOrganiser &&
+              presentedIndex === null &&
+              !isExploring && (
+                <motion.button
+                  key="scroll-to-enter-hint"
+                  type="button"
+                  onClick={() => api.current?.stepSection(1)}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: { delay: 0.85, duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+                  }}
+                  exit={{ opacity: 0, y: 8, transition: { duration: 0.22 } }}
+                  className="fixed bottom-7 left-1/2 z-20 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-1.5 text-[#A7C7B2]/85 transition-colors hover:text-[#52FF91] sm:bottom-9"
+                >
+                  <span className="font-eyebrow text-[10px] font-bold tracking-[0.26em] uppercase sm:text-[11px]">
+                    Scroll to enter
+                  </span>
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ y: [0, 4, 0] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                    className="flex flex-col items-center"
+                  >
+                    <span className="h-3.5 w-px bg-gradient-to-b from-transparent to-[#20C76A]" />
+                    <ChevronDown className="h-3.5 w-3.5 text-[#20C76A]" />
+                  </motion.span>
+                </motion.button>
+              )}
           </AnimatePresence>
 
           {/* MINIMAL RIGHT-EDGE DOOMSDAY HAIRLINE TICKS FOR DIRECT SECTION JUMP */}

@@ -1730,7 +1730,10 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           if (!op.mesh.visible) return;
 
           if (isPeeling) {
-            const [sx, sy, fw, fh] = portrait ? [0, 0.0, 0.88, 0.44] : [0, 0.0, 0.60, 0.48];
+            const isWideHeader = op.partner.id === "pesce-header";
+            const [sx, sy, fw, fh] = portrait
+              ? [0, 0.0, isWideHeader ? 0.92 : 0.88, 0.44]
+              : [0, 0.0, isWideHeader ? 0.74 : 0.60, 0.48];
             const { iw, ih } = op.place;
             const dist = Math.max(
               ih / (2 * tanHalfFov * fh),

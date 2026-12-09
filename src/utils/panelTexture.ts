@@ -254,15 +254,16 @@ export interface OrganiserPanelSpec {
 }
 
 /**
- * Renders each background-removed transparent organiser logo / college header onto a 100%
- * transparent canvas with crisp padding for the subtle perimeter travelling highlight.
+ * Renders each background-removed transparent organiser logo onto the 3D tunnel canvas,
+ * while framing the wide PESCE college header inside an opaque dark obsidian-emerald
+ * plaque strictly inside the tunnel so light typography stays crisp over glowing tunnel rings.
  */
 export function createOrganiserPanelTexture(
   spec: OrganiserPanelSpec,
   maxAnisotropy: number
 ): { texture: CanvasTexture; canvas: HTMLCanvasElement } {
   const isWideHeader = spec.id === 'pesce-header';
-  const baseH = isWideHeader ? 320 : 420;
+  const baseH = isWideHeader ? 560 : 420;
   const clampedAspect = Math.min(4.6, Math.max(1.25, spec.aspect || 1.8));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(baseH * clampedAspect);
@@ -280,12 +281,55 @@ export function createOrganiserPanelTexture(
     const w = canvas.width;
     const h = canvas.height;
 
-    // Pure transparent canvas — zero opaque box or background color behind any logo
     ctx.clearRect(0, 0, w, h);
 
+    if (isWideHeader) {
+      // Appropriate dark obsidian-emerald architectural backdrop strictly for the tunnel college header
+      const inset = 14;
+      const radius = 26;
+      const bw = w - inset * 2;
+      const bh = h - inset * 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(inset, inset, bw, bh, radius);
+      ctx.clip();
+
+      const baseGrad = ctx.createLinearGradient(0, inset, 0, h - inset);
+      baseGrad.addColorStop(0, 'rgba(5, 11, 8, 0.98)');
+      baseGrad.addColorStop(0.5, 'rgba(7, 17, 12, 0.99)');
+      baseGrad.addColorStop(1, 'rgba(4, 9, 6, 0.98)');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(inset, inset, bw, bh);
+
+      const radialGlow = ctx.createRadialGradient(
+        w * 0.5,
+        h * 0.5,
+        h * 0.1,
+        w * 0.5,
+        h * 0.5,
+        w * 0.48
+      );
+      radialGlow.addColorStop(0, 'rgba(14, 42, 27, 0.52)');
+      radialGlow.addColorStop(1, 'rgba(4, 8, 6, 0)');
+      ctx.fillStyle = radialGlow;
+      ctx.fillRect(inset, inset, bw, bh);
+
+      ctx.restore();
+
+      // Subtle inner hairline rim for clean legibility against tunnel ribs
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(inset + 2, inset + 2, bw - 4, bh - 4, radius - 2);
+      ctx.strokeStyle = 'rgba(216, 167, 74, 0.34)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-      const padH = isWideHeader ? 26 : 36;
-      const padV = isWideHeader ? 20 : 32;
+      const padH = isWideHeader ? 44 : 36;
+      const padV = isWideHeader ? 34 : 32;
       const availW = w - padH * 2;
       const availH = h - padV * 2;
       const scale = Math.min(availW / logoImg.naturalWidth, availH / logoImg.naturalHeight);

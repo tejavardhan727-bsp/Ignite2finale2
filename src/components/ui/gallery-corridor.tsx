@@ -1152,12 +1152,18 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         onAtEntryChangeRef.current?.(true);
         onShowReplayChangeRef.current?.(true);
 
+        const COLLEGE_HEADER_STOP = START - 0.5 * SPACING - ORG_BACK;
         const stopTForSlot = (slot: number) => START + slot * SPACING - BACK;
 
         const scheduleSettle2d = () => {
           clearTimeout(settleId);
           settleId = window.setTimeout(() => {
-            if (disposed2d || targetCamT < START - PROXIMITY_RANGE * 1.2) return;
+            if (disposed2d) return;
+            if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 5.2) {
+              targetCamT = COLLEGE_HEADER_STOP;
+              return;
+            }
+            if (targetCamT < START - PROXIMITY_RANGE * 1.2) return;
             const nearestSlot = Math.max(0, Math.round((targetCamT + BACK - START) / SPACING));
             const nearestStop = stopTForSlot(nearestSlot);
             if (Math.abs(targetCamT - nearestStop) <= SETTLE_WINDOW) {
@@ -1180,9 +1186,24 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         };
         const stepSection2d = (dir: 1 | -1) => {
           clearTimeout(settleId);
-          if (targetCamT < START - BACK - 4 && dir === 1) {
-            targetCamT = stopTForSlot(0);
-            return;
+          if (dir === 1) {
+            if (targetCamT < COLLEGE_HEADER_STOP - 2.0) {
+              targetCamT = COLLEGE_HEADER_STOP;
+              return;
+            }
+            if (targetCamT < START - BACK - 4) {
+              targetCamT = stopTForSlot(0);
+              return;
+            }
+          } else {
+            if (targetCamT > COLLEGE_HEADER_STOP + 2.0 && targetCamT <= stopTForSlot(0) + 2.0) {
+              targetCamT = COLLEGE_HEADER_STOP;
+              return;
+            }
+            if (targetCamT <= COLLEGE_HEADER_STOP + 2.0) {
+              targetCamT = 0;
+              return;
+            }
           }
           const curSlot = Math.max(0, Math.round((targetCamT + BACK - START) / SPACING));
           targetCamT = stopTForSlot(Math.max(0, curSlot + dir));
@@ -1643,6 +1664,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       const stRight = new Vector3();
       const stUp = new Vector3();
 
+      const COLLEGE_HEADER_STOP = START - 0.5 * SPACING - ORG_BACK;
       const stopTForSlot = (slot: number) => START + slot * SPACING - BACK;
 
       const setFocusedOrganiserIndex = (nextIdx: number | null) => {
@@ -1655,7 +1677,12 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       const scheduleGentleSettle = () => {
         clearTimeout(settleTimer);
         settleTimer = window.setTimeout(() => {
-          if (disposed || targetCamT < START - PROXIMITY_RANGE * 1.2) return;
+          if (disposed) return;
+          if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 5.2) {
+            targetCamT = COLLEGE_HEADER_STOP;
+            return;
+          }
+          if (targetCamT < START - PROXIMITY_RANGE * 1.2) return;
           const nearestSlot = Math.max(0, Math.round((targetCamT + BACK - START) / SPACING));
           const nearestStop = stopTForSlot(nearestSlot);
           if (Math.abs(targetCamT - nearestStop) <= SETTLE_WINDOW) {
@@ -1690,9 +1717,24 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       const stepSection = (dir: 1 | -1) => {
         clearTimeout(settleTimer);
         setFocusedOrganiserIndex(null);
-        if (targetCamT < START - BACK - 4 && dir === 1) {
-          targetCamT = stopTForSlot(0);
-          return;
+        if (dir === 1) {
+          if (targetCamT < COLLEGE_HEADER_STOP - 2.0) {
+            targetCamT = COLLEGE_HEADER_STOP;
+            return;
+          }
+          if (targetCamT < START - BACK - 4) {
+            targetCamT = stopTForSlot(0);
+            return;
+          }
+        } else {
+          if (targetCamT > COLLEGE_HEADER_STOP + 2.0 && targetCamT <= stopTForSlot(0) + 2.0) {
+            targetCamT = COLLEGE_HEADER_STOP;
+            return;
+          }
+          if (targetCamT <= COLLEGE_HEADER_STOP + 2.0) {
+            targetCamT = 0;
+            return;
+          }
         }
         const currentSlot = Math.max(0, Math.round((targetCamT + BACK - START) / SPACING));
         const nextSlot = Math.max(0, currentSlot + dir);

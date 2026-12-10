@@ -121,14 +121,12 @@ export const SectionOverlay: React.FC<SectionOverlayProps> = ({
 
                     {collegePartner && (
                       <div className="flex w-full justify-center border-b border-[#3F5781]/30 pb-5">
-                        <div className="rounded-md bg-[#FFFFFF] px-4 py-2 shadow-[0_6px_22px_rgba(0,0,0,0.65)]">
-                          <img
-                            src={collegePartner.logoSrc}
-                            alt={collegePartner.name}
-                            draggable={false}
-                            className="h-auto max-h-14 w-full max-w-[780px] object-contain sm:max-h-20"
-                          />
-                        </div>
+                        <img
+                          src="/assets/cutouts/org_pesce_header_clean.png"
+                          alt={collegePartner.name}
+                          draggable={false}
+                          className="h-auto max-h-14 w-full max-w-[780px] object-contain sm:max-h-20"
+                        />
                       </div>
                     )}
 

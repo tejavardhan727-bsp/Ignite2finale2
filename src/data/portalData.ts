@@ -22,7 +22,7 @@ export const CORRIDOR_SECTIONS: CorridorSectionMeta[] = [
     shortTitle: 'Team Details',
     category: 'Identity & Dossier',
     summary: 'Finalist credentials, team roster, leader dossier, and project abstract.',
-    image: '/assets/aistudio/image_fd38d14d.png',
+    image: '/assets/aistudio/image_297b96f8.png',
     accentCue: 'Team Dossier',
   },
   {
@@ -82,7 +82,7 @@ export const CORRIDOR_SECTIONS: CorridorSectionMeta[] = [
     shortTitle: 'Help Desk',
     category: 'Operations & Support',
     summary: 'Total organising team contacts, coordination desks, wayfinding, and FAQs.',
-    image: '/assets/cutouts/avengers_upright.png',
+    image: '/assets/aistudio/image_d950bb42.png',
     accentCue: 'Venue Support',
   },
   {

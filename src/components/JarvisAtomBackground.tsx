@@ -110,35 +110,40 @@ function buildGeodesicSphere(subdivisions: number): { verts: Vec3[]; edges: Edge
   return { verts, edges };
 }
 
-function createForkedBolt(
+/**
+ * Generates an inside-outward forked lightning bolt starting strictly from inside
+ * the triangular arc-reactor aperture and arching through the reactor housing outward.
+ */
+function createInsideOutBolt(
   cx: number,
   cy: number,
-  startR: number,
-  endR: number,
+  innerOriginR: number,
+  outerReachR: number,
   baseAngle: number
 ): BoltSegment {
-  const steps = 11;
+  const steps = 12;
   const points: Array<[number, number]> = [];
   const branches: Array<Array<[number, number]>> = [];
 
-  let curAngle = baseAngle;
   for (let i = 0; i <= steps; i++) {
     const frac = i / steps;
-    const r = startR + (endR - startR) * frac;
-    const jitter = i === 0 ? 0 : (Math.random() - 0.5) * 0.24;
-    curAngle = baseAngle + jitter * (0.6 + frac * 0.7);
-    const px = cx + Math.cos(curAngle) * r;
-    const py = cy + Math.sin(curAngle) * r;
+    const r = innerOriginR + (outerReachR - innerOriginR) * Math.pow(frac, 0.94);
+    // Keep inner-core segment focused so bolt visibly threads out from inside the triangle
+    const jitter = i <= 1 ? (Math.random() - 0.5) * 0.06 : (Math.random() - 0.5) * 0.23;
+    const ang = baseAngle + jitter * (0.45 + frac * 0.85);
+    const px = cx + Math.cos(ang) * r;
+    const py = cy + Math.sin(ang) * r;
     points.push([px, py]);
 
-    if (i >= 3 && i <= steps - 2 && Math.random() < 0.44) {
+    // Branch strictly outside the central triangular aperture
+    if (i >= 4 && i <= steps - 2 && Math.random() < 0.42) {
       const bSteps = 4;
-      const bAngle = curAngle + (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.36);
-      const bLen = (endR - startR) * (0.22 + Math.random() * 0.18);
+      const bAngle = ang + (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.34);
+      const bLen = (outerReachR - innerOriginR) * (0.20 + Math.random() * 0.16);
       const branchPts: Array<[number, number]> = [[px, py]];
       for (let b = 1; b <= bSteps; b++) {
         const bf = b / bSteps;
-        const ba = bAngle + (Math.random() - 0.5) * 0.32;
+        const ba = bAngle + (Math.random() - 0.5) * 0.28;
         branchPts.push([
           px + Math.cos(ba) * bLen * bf,
           py + Math.sin(ba) * bLen * bf,
@@ -149,6 +154,21 @@ function createForkedBolt(
   }
 
   return { points, branches };
+}
+
+function traceEquilateralTriangle(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number
+) {
+  // Inverted triangle (flat top bar, point straight downward) matching reference reactor
+  const angles = [(-150 * Math.PI) / 180, (-30 * Math.PI) / 180, (90 * Math.PI) / 180];
+  ctx.beginPath();
+  ctx.moveTo(cx + Math.cos(angles[0]) * radius, cy + Math.sin(angles[0]) * radius);
+  ctx.lineTo(cx + Math.cos(angles[1]) * radius, cy + Math.sin(angles[1]) * radius);
+  ctx.lineTo(cx + Math.cos(angles[2]) * radius, cy + Math.sin(angles[2]) * radius);
+  ctx.closePath();
 }
 
 export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
@@ -195,43 +215,49 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
+    // Emit natural thunder bolts strictly from inside the triangular reactor core outward
     const spawnThunderStrike = (now: number, boltCount: number, intensity: number) => {
       const cx = w * 0.5;
       const cy = h * 0.5;
       const baseR = Math.min(w, h) * 0.34;
       const maxReach = Math.hypot(w, h) * 0.56;
 
+      // Prefer angles near the 3 triangle sides/channels & housing gaps so bolts burst cleanly outward
+      const anchorAngles = [
+        -Math.PI / 2,
+        Math.PI / 6,
+        (5 * Math.PI) / 6,
+        (-150 * Math.PI) / 180,
+        (-30 * Math.PI) / 180,
+        Math.PI / 2,
+      ];
+      const offsetSeed = Math.floor(Math.random() * anchorAngles.length);
+
       const bolts: BoltSegment[] = [];
-      const baseTheta = Math.random() * Math.PI * 2;
       for (let i = 0; i < boltCount; i++) {
-        const ang =
-          baseTheta + (i / boltCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
-        const startR = baseR * (0.28 + Math.random() * 0.25);
-        const endR = baseR * 1.35 + (maxReach - baseR * 1.1) * (0.55 + Math.random() * 0.45);
-        bolts.push(createForkedBolt(cx, cy, startR, endR, ang));
+        const chosenBase = anchorAngles[(offsetSeed + i * 2) % anchorAngles.length];
+        const ang = chosenBase + (Math.random() - 0.5) * 0.42;
+        const innerOriginR = baseR * (0.04 + Math.random() * 0.08);
+        const outerReachR = baseR * 1.28 + (maxReach - baseR * 1.05) * (0.58 + Math.random() * 0.42);
+        bolts.push(createInsideOutBolt(cx, cy, innerOriginR, outerReachR, ang));
       }
 
       strikeQueueRef.current.push({
         bornAt: now,
-        duration: 420 + Math.random() * 240,
+        duration: 760,
         intensity,
         bolts,
       });
 
-      if (strikeQueueRef.current.length > 6) {
+      if (strikeQueueRef.current.length > 3) {
         strikeQueueRef.current.shift();
       }
     };
 
-    let lastScrollStrikeAt = 0;
+    // Subtle energy hum on scroll only — thunder strikes keep their natural calm time interval
     const handleScroll = () => {
       if (motionQuery.matches) return;
-      const now = performance.now();
-      scrollPulseRef.current = Math.min(1, scrollPulseRef.current + 0.55);
-      if (now - lastScrollStrikeAt > 150) {
-        lastScrollStrikeAt = now;
-        spawnThunderStrike(now, 3, 1.0);
-      }
+      scrollPulseRef.current = Math.min(0.45, scrollPulseRef.current + 0.14);
     };
 
     const scrollEl = scrollContainerRef?.current ?? null;
@@ -282,19 +308,181 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
     };
 
     const startTime = performance.now();
-    let nextAmbientStrikeAt = startTime + 900;
+    // Measured natural thunder interval: first strike at 1.2s, then steady 4.2s–5.4s cadence
+    let nextNaturalStrikeAt = startTime + 1200;
+
+    const drawReactorHousing = (
+      cx: number,
+      cy: number,
+      baseR: number,
+      t: number,
+      activeFlash: number
+    ) => {
+      const reactorOuter = baseR * 0.92;
+      const reactorMid = baseR * 0.56;
+      const innerApertureR = baseR * 0.34;
+      const triOuterR = baseR * 0.26;
+      const triInnerR = baseR * 0.175;
+
+      // 1. Segmented outer metallic housing plates (8 curved bays inspired by Image 3, Thunder Blue metallic tones)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 0.035);
+      for (let seg = 0; seg < 8; seg++) {
+        const a0 = (seg / 8) * Math.PI * 2 + 0.055;
+        const a1 = ((seg + 1) / 8) * Math.PI * 2 - 0.055;
+
+        ctx.beginPath();
+        ctx.arc(0, 0, reactorOuter, a0, a1);
+        ctx.arc(0, 0, reactorMid * 1.18, a1, a0, true);
+        ctx.closePath();
+
+        const segGrad = ctx.createRadialGradient(0, 0, reactorMid, 0, 0, reactorOuter);
+        segGrad.addColorStop(0, 'rgba(63, 87, 129, 0.22)');   // #3F5781 Slate Storm Glow
+        segGrad.addColorStop(0.55, 'rgba(26, 127, 191, 0.16)'); // #1A7FBF Deep Storm Blue
+        segGrad.addColorStop(1, 'rgba(66, 66, 66, 0.26)');    // #424242 Thundercloud Charcoal
+        ctx.fillStyle = segGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(68, 204, 255, ${(0.24 + activeFlash * 0.16).toFixed(3)})`;
+        ctx.lineWidth = 1.05;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2. Four diagonal metallic structural struts holding the central core aperture (from Image 3 geometry)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-t * 0.025);
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.rotate((Math.PI / 4) + (i * Math.PI) / 2);
+
+        const strutGrad = ctx.createLinearGradient(0, innerApertureR, 0, reactorOuter * 0.96);
+        strutGrad.addColorStop(0, 'rgba(68, 204, 255, 0.34)');
+        strutGrad.addColorStop(0.45, 'rgba(26, 127, 191, 0.28)');
+        strutGrad.addColorStop(1, 'rgba(63, 87, 129, 0.22)');
+
+        ctx.beginPath();
+        ctx.moveTo(-baseR * 0.036, innerApertureR);
+        ctx.lineTo(-baseR * 0.064, reactorOuter * 0.96);
+        ctx.lineTo(baseR * 0.064, reactorOuter * 0.96);
+        ctx.lineTo(baseR * 0.036, innerApertureR);
+        ctx.closePath();
+
+        ctx.fillStyle = strutGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.36)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        // Central metallic spine accent along each strut
+        ctx.beginPath();
+        ctx.moveTo(0, innerApertureR + 3);
+        ctx.lineTo(0, reactorOuter * 0.92);
+        ctx.strokeStyle = 'rgba(222, 255, 254, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 3. Concentric turbine containment rings framing the triangular core
+      ctx.save();
+      ctx.strokeStyle = `rgba(68, 204, 255, ${(0.42 + activeFlash * 0.25).toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, innerApertureR * 1.12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(222, 255, 254, ${(0.34 + activeFlash * 0.22).toFixed(3)})`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, innerApertureR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Fine turbine ticks between aperture rings
+      ctx.beginPath();
+      const tickCount = 36;
+      for (let k = 0; k < tickCount; k++) {
+        const ang = (k / tickCount) * Math.PI * 2 + t * 0.12;
+        const r0 = innerApertureR * 1.01;
+        const r1 = innerApertureR * (k % 3 === 0 ? 1.11 : 1.06);
+        ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+        ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+      }
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.34)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Inverted Triangular Core Aperture (Image 3 Signature Geometry in Thunder Blue Core Colors)
+      ctx.save();
+      // Deep inner dark storm cavity behind triangle
+      traceEquilateralTriangle(ctx, cx, cy, triOuterR);
+      const triCavity = ctx.createRadialGradient(cx, cy, 2, cx, cy, triOuterR);
+      triCavity.addColorStop(0, `rgba(0, 240, 255, ${(0.22 + activeFlash * 0.35).toFixed(3)})`);
+      triCavity.addColorStop(0.55, 'rgba(26, 127, 191, 0.22)');
+      triCavity.addColorStop(1, 'rgba(0, 0, 0, 0.82)');
+      ctx.fillStyle = triCavity;
+      ctx.fill();
+
+      // Outer Electric Blue triangle halo
+      ctx.lineJoin = 'round';
+      traceEquilateralTriangle(ctx, cx, cy, triOuterR);
+      ctx.strokeStyle = `rgba(68, 204, 255, ${(0.52 + activeFlash * 0.38).toFixed(3)})`;
+      ctx.lineWidth = 8.5;
+      ctx.stroke();
+
+      // Vivid Lightning Cyan structural triangle bevel
+      traceEquilateralTriangle(ctx, cx, cy, triOuterR);
+      ctx.strokeStyle = `rgba(0, 240, 255, ${(0.82 + activeFlash * 0.18).toFixed(3)})`;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      // Inner Icy Cyan-White glowing ring edge
+      traceEquilateralTriangle(ctx, cx, cy, triInnerR);
+      ctx.strokeStyle = `rgba(222, 255, 254, ${(0.78 + activeFlash * 0.22).toFixed(3)})`;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Blinding White filament line along both concentric triangle rims
+      traceEquilateralTriangle(ctx, cx, cy, triOuterR);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.72 + activeFlash * 0.28).toFixed(3)})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      traceEquilateralTriangle(ctx, cx, cy, triInnerR);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.85 + activeFlash * 0.15).toFixed(3)})`;
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+
+      // Internal plasma singularity at exact triangle center that swells when releasing thunder outward
+      const singularity = ctx.createRadialGradient(cx, cy, 0.5, cx, cy, triInnerR * 0.85);
+      singularity.addColorStop(0, `rgba(255, 255, 255, ${(0.45 + activeFlash * 0.55).toFixed(3)})`);
+      singularity.addColorStop(0.35, `rgba(222, 255, 254, ${(0.28 + activeFlash * 0.42).toFixed(3)})`);
+      singularity.addColorStop(0.75, `rgba(0, 240, 255, ${(0.12 + activeFlash * 0.26).toFixed(3)})`);
+      singularity.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = singularity;
+      ctx.beginPath();
+      ctx.arc(cx, cy, triInnerR * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
 
     const drawFrame = (now: number) => {
       if (disposed) return;
       const still = motionQuery.matches;
       const t = still ? 0 : (now - startTime) * 0.001;
 
-      if (!still && now >= nextAmbientStrikeAt) {
-        spawnThunderStrike(now, Math.random() > 0.4 ? 3 : 2, 0.85);
-        nextAmbientStrikeAt = now + 1850 + Math.random() * 1900;
+      if (!still && now >= nextNaturalStrikeAt) {
+        // Paced natural atmospheric lightning from inside the triangular reactor core
+        spawnThunderStrike(now, 3, 0.95);
+        nextNaturalStrikeAt = now + 4100 + Math.random() * 1400;
       }
 
-      scrollPulseRef.current *= 0.92;
+      scrollPulseRef.current *= 0.9;
       const surge = scrollPulseRef.current;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -305,31 +493,32 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
       const cy = h * 0.5;
       const baseR = Math.min(w, h) * 0.34;
 
-      // Active thunder flash boost
-      let activeFlash = surge * 0.35;
+      // Natural two-flicker atmospheric thunder decay curve
+      let activeFlash = surge * 0.16;
       strikeQueueRef.current = strikeQueueRef.current.filter((s) => now - s.bornAt < s.duration);
       for (const s of strikeQueueRef.current) {
         const age = (now - s.bornAt) / s.duration;
-        const flicker = 0.72 + 0.28 * Math.sin(age * 36);
-        activeFlash = Math.max(activeFlash, (1 - age) * s.intensity * flicker);
+        const primary = Math.exp(-age * 4.5);
+        const reStrike = Math.exp(-Math.pow((age - 0.34) * 9.0, 2)) * 0.65;
+        activeFlash = Math.max(activeFlash, Math.min(1, primary + reStrike) * s.intensity);
       }
 
-      // Storm cloud backdrop gradient (#000000 -> #424242 -> #3F5781 -> #1A7FBF -> #00F0FF -> #DEFFFE)
-      const cloudGlow = ctx.createRadialGradient(cx, cy, baseR * 0.04, cx, cy, Math.max(w, h) * 0.75);
-      cloudGlow.addColorStop(0, `rgba(222, 255, 254, ${(0.16 + activeFlash * 0.18).toFixed(3)})`);
-      cloudGlow.addColorStop(0.18, `rgba(0, 240, 255, ${(0.14 + activeFlash * 0.14).toFixed(3)})`);
-      cloudGlow.addColorStop(0.38, `rgba(26, 127, 191, ${(0.16 + activeFlash * 0.12).toFixed(3)})`);
-      cloudGlow.addColorStop(0.62, 'rgba(63, 87, 129, 0.10)');
+      // Storm cloud ambient backdrop (#000000 -> #424242 -> #3F5781 -> #1A7FBF -> #00F0FF -> #DEFFFE)
+      const cloudGlow = ctx.createRadialGradient(cx, cy, baseR * 0.04, cx, cy, Math.max(w, h) * 0.72);
+      cloudGlow.addColorStop(0, `rgba(222, 255, 254, ${(0.16 + activeFlash * 0.22).toFixed(3)})`);
+      cloudGlow.addColorStop(0.18, `rgba(0, 240, 255, ${(0.13 + activeFlash * 0.16).toFixed(3)})`);
+      cloudGlow.addColorStop(0.38, `rgba(26, 127, 191, ${(0.14 + activeFlash * 0.11).toFixed(3)})`);
+      cloudGlow.addColorStop(0.62, 'rgba(63, 87, 129, 0.09)');
       cloudGlow.addColorStop(0.84, 'rgba(66, 66, 66, 0.05)');
       cloudGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = cloudGlow;
       ctx.fillRect(0, 0, w, h);
 
-      // ─── OUTER CALIBRATION RINGS + TICK DIALS (Thunder Blue Palette) ───
+      // ─── OUTER CALIBRATION RINGS + TICK DIALS ───
       const outerRings = [
-        { rx: baseR * 1.18, ry: baseR * 1.18, tilt: 0, color: 'rgba(68, 204, 255, 0.28)', ticks: 64 },
-        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, color: 'rgba(0, 240, 255, 0.25)', ticks: 0 },
-        { rx: baseR * 1.34, ry: baseR * 0.84, tilt: 0.48 - t * 0.035, color: 'rgba(26, 127, 191, 0.34)', ticks: 0 },
+        { rx: baseR * 1.18, ry: baseR * 1.18, tilt: 0, color: 'rgba(68, 204, 255, 0.26)', ticks: 64 },
+        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, color: 'rgba(0, 240, 255, 0.24)', ticks: 0 },
+        { rx: baseR * 1.34, ry: baseR * 0.84, tilt: 0.48 - t * 0.035, color: 'rgba(26, 127, 191, 0.32)', ticks: 0 },
         { rx: baseR * 1.04, ry: baseR * 1.04, tilt: t * 0.08, color: 'rgba(222, 255, 254, 0.18)', ticks: 36 },
       ];
 
@@ -360,54 +549,57 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         ctx.restore();
       });
 
-      // ─── LAYER 2 (OUTER GEODESIC CORE): Deep Storm Blue / Electric Blue Arcs ───
-      const outerRadius = baseR * 0.88;
+      // ─── LAYER 2 (OUTER GEODESIC CORE): Electric Blue Arcs ───
+      const outerRadius = baseR * 0.90;
       projectShell(
         outerCore.verts,
         outerProjX,
         outerProjY,
         outerProjZ,
-        0.28 + t * 0.12 + surge * 0.18,
-        -t * 0.19 - surge * 0.22,
+        0.28 + t * 0.12 + surge * 0.10,
+        -t * 0.19 - surge * 0.12,
         0.15,
         outerRadius,
         cx,
         cy
       );
 
-      ctx.lineWidth = 0.9;
+      ctx.lineWidth = 0.85;
       for (let i = 0; i < outerCore.edges.length; i++) {
         const [a, b] = outerCore.edges[i];
         const avgZ = (outerProjZ[a] + outerProjZ[b]) * 0.5;
-        const alpha = 0.12 + (avgZ + 1) * 0.16 + activeFlash * 0.14;
-        ctx.strokeStyle = `rgba(68, 204, 255, ${Math.min(0.65, alpha).toFixed(3)})`;
+        const alpha = 0.10 + (avgZ + 1) * 0.14 + activeFlash * 0.12;
+        ctx.strokeStyle = `rgba(68, 204, 255, ${Math.min(0.6, alpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(outerProjX[a], outerProjY[a]);
         ctx.lineTo(outerProjX[b], outerProjY[b]);
         ctx.stroke();
       }
 
-      // ─── LAYER 1 (INNER GEODESIC CORE): Blinding Cyan-White Wireframe Mesh + Node Dots ───
+      // ─── INTERNAL ARC-REACTOR HOUSING & INVERTED TRIANGLE CORE (Image 3 Adapted to Thunder Blue) ───
+      drawReactorHousing(cx, cy, baseR, t, activeFlash);
+
+      // ─── LAYER 1 (INNER GEODESIC CORE): Icy Cyan-White Polyhedral Cage Around Reactor ───
       const innerRadius = baseR * 0.56;
       projectShell(
         innerCore.verts,
         innerProjX,
         innerProjY,
         innerProjZ,
-        -0.34 + t * 0.26 + surge * 0.28,
-        t * 0.34 + surge * 0.25,
+        -0.34 + t * 0.24 + surge * 0.14,
+        t * 0.32 + surge * 0.14,
         -0.2,
         innerRadius,
         cx,
         cy
       );
 
-      ctx.lineWidth = 1.1;
+      ctx.lineWidth = 0.95;
       for (let i = 0; i < innerCore.edges.length; i++) {
         const [a, b] = innerCore.edges[i];
         const avgZ = (innerProjZ[a] + innerProjZ[b]) * 0.5;
-        const alpha = 0.22 + (avgZ + 1) * 0.25 + activeFlash * 0.18;
-        ctx.strokeStyle = `rgba(222, 255, 254, ${Math.min(0.85, alpha).toFixed(3)})`;
+        const alpha = 0.16 + (avgZ + 1) * 0.20 + activeFlash * 0.16;
+        ctx.strokeStyle = `rgba(222, 255, 254, ${Math.min(0.8, alpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(innerProjX[a], innerProjY[a]);
         ctx.lineTo(innerProjX[b], innerProjY[b]);
@@ -417,24 +609,13 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
       for (let i = 0; i < innerCore.verts.length; i++) {
         const z = innerProjZ[i];
         if (z < -0.55) continue;
-        const nodeAlpha = 0.4 + (z + 1) * 0.28 + activeFlash * 0.2;
-        const r = z > 0.2 ? 2.2 : 1.4;
+        const nodeAlpha = 0.35 + (z + 1) * 0.25 + activeFlash * 0.2;
+        const r = z > 0.2 ? 2.1 : 1.3;
         ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, nodeAlpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(innerProjX[i], innerProjY[i], r, 0, Math.PI * 2);
         ctx.fill();
       }
-
-      // ─── BLINDING WHITE -> VIVID LIGHTNING CYAN ATOM CORE FLASH ───
-      const coreGlow = ctx.createRadialGradient(cx, cy, 1, cx, cy, baseR * 0.28);
-      coreGlow.addColorStop(0, `rgba(255, 255, 255, ${(0.55 + activeFlash * 0.45).toFixed(3)})`);
-      coreGlow.addColorStop(0.32, `rgba(222, 255, 254, ${(0.35 + activeFlash * 0.35).toFixed(3)})`);
-      coreGlow.addColorStop(0.68, `rgba(0, 240, 255, ${(0.16 + activeFlash * 0.22).toFixed(3)})`);
-      coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = coreGlow;
-      ctx.beginPath();
-      ctx.arc(cx, cy, baseR * 0.28, 0, Math.PI * 2);
-      ctx.fill();
 
       // ─── REVOLVING ELECTRONS ON TILTED ATOMIC ORBITS ───
       const electronOrbits = [
@@ -472,7 +653,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         ctx.restore();
       });
 
-      // ─── THUNDERING LIGHTNING ARCS RADIATING FROM THE ATOM ───
+      // ─── NATURAL PACED LIGHTNING BOLTS BURSTING FROM INSIDE TRIANGULAR CORE OUTWARD ───
       if (!still && strikeQueueRef.current.length > 0) {
         ctx.save();
         ctx.lineCap = 'round';
@@ -480,32 +661,33 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
 
         for (const strike of strikeQueueRef.current) {
           const age = (now - strike.bornAt) / strike.duration;
-          const fade = Math.max(0, 1 - age);
-          const flash = fade * (0.65 + 0.35 * Math.sin(age * 42)) * strike.intensity;
-          if (flash <= 0.02) continue;
+          const primary = Math.exp(-age * 4.5);
+          const reStrike = Math.exp(-Math.pow((age - 0.34) * 9.0, 2)) * 0.65;
+          const flash = Math.min(1, primary + reStrike) * strike.intensity;
+          if (flash <= 0.03) continue;
 
           for (const bolt of strike.bolts) {
             // Outer Electric Blue Arcs (#44CCFF)
-            ctx.strokeStyle = `rgba(68, 204, 255, ${(flash * 0.38).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(68, 204, 255, ${(flash * 0.40).toFixed(3)})`;
             ctx.lineWidth = 5.5;
             strokePolyline(bolt.points);
 
             // Mid Vivid Lightning Cyan (#00F0FF)
-            ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.72).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.75).toFixed(3)})`;
             ctx.lineWidth = 2.4;
             strokePolyline(bolt.points);
 
             // Inner Blinding White Core (#FFFFFF)
-            ctx.strokeStyle = `rgba(255, 255, 255, ${(flash * 0.92).toFixed(3)})`;
-            ctx.lineWidth = 1.05;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${(flash * 0.95).toFixed(3)})`;
+            ctx.lineWidth = 1.1;
             strokePolyline(bolt.points);
 
             for (const branch of bolt.branches) {
-              ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.48).toFixed(3)})`;
-              ctx.lineWidth = 1.8;
+              ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.50).toFixed(3)})`;
+              ctx.lineWidth = 1.7;
               strokePolyline(branch);
 
-              ctx.strokeStyle = `rgba(222, 255, 254, ${(flash * 0.78).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(222, 255, 254, ${(flash * 0.82).toFixed(3)})`;
               ctx.lineWidth = 0.85;
               strokePolyline(branch);
             }

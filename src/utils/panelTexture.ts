@@ -20,13 +20,13 @@ interface HeroCropConfig {
 
 // Bespoke per-character framing so every hero is heroically visible inside the dark full-bleed square
 const HERO_CROP_BY_ID: Record<string, HeroCropConfig> = {
-  'participant-details': { mode: 'cover', focalX: 0.5, focalY: 0.22, zoom: 1.02 },
+  'participant-details': { mode: 'contain-wide', focalX: 0.5, focalY: 0.42, zoom: 1.0 },
   'event-timeline': { mode: 'cover', focalX: 0.47, focalY: 0.36, zoom: 1.0 },
   'assigned-volunteers': { mode: 'cover', focalX: 0.5, focalY: 0.2, zoom: 1.06 },
   'food-coupons': { mode: 'cover', focalX: 0.52, focalY: 0.26, zoom: 1.14 },
   'judges-panel': { mode: 'cover', focalX: 0.47, focalY: 0.6, zoom: 1.18 },
   'pitching-slots': { mode: 'cover', focalX: 0.5, focalY: 0.48, zoom: 1.06 },
-  'help-desk': { mode: 'contain-wide', focalX: 0.5, focalY: 0.34, zoom: 1.0 },
+  'help-desk': { mode: 'cover', focalX: 0.52, focalY: 0.24, zoom: 1.0 },
   'view-participants': { mode: 'contain-wide', focalX: 0.5, focalY: 0.34, zoom: 1.0 },
 };
 
@@ -118,20 +118,27 @@ export function drawPanelLabelCanvas(
     ctx.clip();
 
     if (crop.mode === 'contain-wide') {
-      // Wide Avengers Help Desk squad: fit cleanly in upper/middle frame with solid deep obsidian below
+      // Wide squad photos: fit cleanly horizontally in upper/middle frame and feather top + bottom into obsidian
       const drawW = width;
       const drawH = (img.naturalHeight / img.naturalWidth) * drawW;
-      const drawY = Math.round(height * 0.42 - drawH * 0.5);
-      ctx.drawImage(img, 0, Math.max(0, drawY), drawW, drawH);
+      const drawY = Math.max(0, Math.round(height * 0.40 - drawH * 0.5));
+      ctx.drawImage(img, 0, drawY, drawW, drawH);
 
-      // Smooth feather only along the bottom edge of the wide image into the solid footer band
-      const botEdge = Math.max(0, drawY) + drawH;
+      if (drawY > 0) {
+        const topFade = ctx.createLinearGradient(0, drawY - 4, 0, drawY + 42);
+        topFade.addColorStop(0, 'rgba(4, 5, 5, 1)');
+        topFade.addColorStop(1, 'rgba(4, 5, 5, 0)');
+        ctx.fillStyle = topFade;
+        ctx.fillRect(0, drawY - 4, width, 48);
+      }
+
+      const botEdge = drawY + drawH;
       if (botEdge < height) {
-        const botFade = ctx.createLinearGradient(0, botEdge - 36, 0, botEdge + 6);
+        const botFade = ctx.createLinearGradient(0, botEdge - 42, 0, botEdge + 6);
         botFade.addColorStop(0, 'rgba(4, 5, 5, 0)');
         botFade.addColorStop(1, 'rgba(4, 5, 5, 1)');
         ctx.fillStyle = botFade;
-        ctx.fillRect(0, botEdge - 36, width, 44);
+        ctx.fillRect(0, botEdge - 42, width, 50);
       }
     } else {
       const imgRatio = img.naturalWidth / img.naturalHeight;

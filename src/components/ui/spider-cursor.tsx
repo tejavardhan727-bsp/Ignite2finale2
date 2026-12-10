@@ -61,10 +61,46 @@ export const SpiderCursor: React.FC<SpiderCursorProps> = ({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const isCoarseOnly =
-      window.matchMedia('(pointer: coarse)').matches &&
-      !window.matchMedia('(any-pointer: fine)').matches;
-    setEnabled(!isCoarseOnly);
+
+    const coarseMq = window.matchMedia('(pointer: coarse)');
+    const noHoverMq = window.matchMedia('(hover: none)');
+    const fineHoverMq = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+    const evaluateEligibility = () => {
+      const isNarrowMobileViewport = window.innerWidth < 768;
+      const isMobileUA =
+        typeof navigator !== 'undefined' &&
+        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      const isTouchWithoutFineHover =
+        typeof navigator !== 'undefined' &&
+        navigator.maxTouchPoints > 0 &&
+        !fineHoverMq.matches;
+
+      const eligible =
+        !isNarrowMobileViewport &&
+        !coarseMq.matches &&
+        !noHoverMq.matches &&
+        !isMobileUA &&
+        !isTouchWithoutFineHover;
+
+      setEnabled(eligible);
+      if (!eligible) {
+        setVisible(false);
+      }
+    };
+
+    evaluateEligibility();
+    window.addEventListener('resize', evaluateEligibility, { passive: true });
+    coarseMq.addEventListener('change', evaluateEligibility);
+    noHoverMq.addEventListener('change', evaluateEligibility);
+    fineHoverMq.addEventListener('change', evaluateEligibility);
+
+    return () => {
+      window.removeEventListener('resize', evaluateEligibility);
+      coarseMq.removeEventListener('change', evaluateEligibility);
+      noHoverMq.removeEventListener('change', evaluateEligibility);
+      fineHoverMq.removeEventListener('change', evaluateEligibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -214,17 +250,28 @@ export const SpiderCursor: React.FC<SpiderCursorProps> = ({
       }
     };
 
+    let lastTouchAt = 0;
+
+    const onTouchStart = () => {
+      lastTouchAt = performance.now();
+      pointerInside = false;
+      setVisible(false);
+    };
+
     const onMouseMove = (e: MouseEvent) => {
+      if (performance.now() - lastTouchAt < 800) return;
       handleMoveCoords(e.clientX, e.clientY, e.target);
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+      if (performance.now() - lastTouchAt < 800) return;
       handleMoveCoords(e.clientX, e.clientY, e.target);
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+      if (performance.now() - lastTouchAt < 800) return;
       handleMoveCoords(e.clientX, e.clientY, e.target);
       setIsWebShooting(true);
       spawnSplat(e.clientX, e.clientY, 48);
@@ -470,6 +517,7 @@ export const SpiderCursor: React.FC<SpiderCursorProps> = ({
     };
 
     window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
     window.addEventListener('mousemove', onMouseMove, { capture: true, passive: true });
     window.addEventListener('pointermove', onPointerMove, { capture: true, passive: true });
     window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
@@ -481,6 +529,7 @@ export const SpiderCursor: React.FC<SpiderCursorProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('touchstart', onTouchStart, true);
       window.removeEventListener('mousemove', onMouseMove, true);
       window.removeEventListener('pointermove', onPointerMove, true);
       window.removeEventListener('pointerdown', onPointerDown, true);

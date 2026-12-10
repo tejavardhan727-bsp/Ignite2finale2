@@ -88,7 +88,9 @@
   }
 }
 
-.spider-cursor-active,
-.spider-cursor-active * {
-  cursor: none !important;
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .spider-cursor-active,
+  .spider-cursor-active * {
+    cursor: none !important;
+  }
 }

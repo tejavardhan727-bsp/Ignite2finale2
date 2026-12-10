@@ -476,7 +476,7 @@ function createPanelGeometry(path: EndlessTunnelPath, pl: PanelPlacement, radius
   return { geo, posAttr, nrmAttr };
 }
 
-// ─── LAYER 1: RADIANT 360° DOOMSDAY GREEN GLOWING TUNNEL WITH SAFE SCROLL WAVE MOTION ───
+// ─── LAYER 1: REALISTIC NEON MAGENTA & CYAN 3D TUNNEL WITH REFLECTIVE FLOOR & FORWARD-MOVING LIGHT ───
 function createArchitecturalTunnelMesh() {
   const rings = VISIBLE_RINGS + 1;
   const cols = TUBE_RADIAL_SEGS + 1;
@@ -531,12 +531,12 @@ function createArchitecturalTunnelMesh() {
         vT = aT;
         vTheta = aTheta;
 
-        // Outward-only wave displacement so tunnel walls/strips never protrude inward into section squares
-        float w1 = sin(aT * 0.42 - uScrollPhase * 0.92 + aTheta * 2.0);
-        float w2 = cos(aT * 0.22 + uTime * 1.4 - aTheta * 3.0);
-        float amp = 0.05 + uWave * 0.30;
+        // Subtle outward-only breathing wave so tunnel walls stay crisp and never clip section cards
+        float w1 = sin(aT * 0.36 - uScrollPhase * 0.85 + aTheta * 2.0);
+        float w2 = cos(aT * 0.18 + uTime * 1.15 - aTheta * 3.0);
+        float amp = 0.025 + uWave * 0.20;
         float rawDisp = (w1 * 0.68 + w2 * 0.32) * amp;
-        float disp = clamp(rawDisp, 0.0, 0.34);
+        float disp = clamp(rawDisp, 0.0, 0.24);
         vWaveCrest = clamp(0.5 + 0.5 * w1, 0.0, 1.0);
 
         vec3 displaced = position + aRadial * disp;
@@ -556,74 +556,121 @@ function createArchitecturalTunnelMesh() {
       varying float vDepth;
       varying float vWaveCrest;
 
-      const float TWO_PI = 6.28318530718;
-
-      // Exact Doom Green + Metallic Black Palette
-      const vec3 C_DEEP_BLACK      = vec3(0.0235, 0.0745, 0.0510); // #06130D
-      const vec3 C_DOOM_DARK       = vec3(0.0431, 0.1412, 0.0941); // #0B2418
-      const vec3 C_METALLIC_FOREST = vec3(0.0706, 0.2392, 0.1529); // #123D27
-      const vec3 C_EMERALD         = vec3(0.1255, 0.7804, 0.4157); // #20C76A
-      const vec3 C_NEON_GREEN      = vec3(0.3216, 1.0000, 0.5686); // #52FF91
-      const vec3 C_MUTED_SILVER    = vec3(0.6549, 0.7804, 0.6980); // #A7C7B2
+      // Realistic Neon Corridor Palette (Midnight Obsidian + Electric Magenta + Vivid Cyan)
+      const vec3 C_ABYSS         = vec3(0.014, 0.014, 0.042); // #04040B Deep midnight void
+      const vec3 C_DARK_STEEL    = vec3(0.038, 0.042, 0.115); // #0A0B1D Dark metallic bay
+      const vec3 C_INDIGO_BOUNCE = vec3(0.145, 0.055, 0.310); // #250E4F Royal violet ambient bounce
+      const vec3 C_DEEP_BLUE     = vec3(0.035, 0.135, 0.360); // #09225C Deep electric blue bounce
+      const vec3 C_MAGENTA       = vec3(0.840, 0.165, 1.000); // #D62AFF Electric magenta neon
+      const vec3 C_MAGENTA_HOT   = vec3(1.000, 0.780, 1.000); // #FFC7FF Hot tube filament core
+      const vec3 C_CYAN          = vec3(0.080, 0.760, 1.000); // #14C2FF Vivid neon cyan
+      const vec3 C_CYAN_HOT      = vec3(0.820, 0.975, 1.000); // #D1F9FF Hot cyan tube filament core
 
       void main() {
-        // Metallic curved shell shading dominated by #06130D & #0B2418 with #123D27 specular gradients
-        float metallicSpec = pow(0.5 + 0.5 * cos(vTheta * 2.0 - 0.55 + uScrollPhase * 0.12), 2.2);
-        vec3 col = mix(C_DEEP_BLACK, C_DOOM_DARK, 0.48 + metallicSpec * 0.52);
-        col += C_METALLIC_FOREST * pow(metallicSpec, 3.0) * 0.36;
-        col += C_MUTED_SILVER * pow(metallicSpec, 9.0) * 0.08;
+        float sn = sin(vTheta);
+        float cs = cos(vTheta);
 
-        // Concentric structural circular ring recesses + selective emerald-lit rings
-        float ribIdx = floor(vT * 0.384);
-        float ribPhase = fract(vT * 0.384);
-        float ribBody = smoothstep(0.16, 0.28, ribPhase) * (1.0 - smoothstep(0.72, 0.84, ribPhase));
-        float ribBevel = exp(-pow((ribPhase - 0.22) * 18.0, 2.0)) + exp(-pow((ribPhase - 0.78) * 18.0, 2.0));
+        // Floor corridor mask (sin(theta) near -1) & Overhead mechanical spine (sin(theta) near +1)
+        float floorZone  = smoothstep(-0.48, -0.68, sn);
+        float upperZone  = 1.0 - floorZone;
+        float spineCut   = smoothstep(0.87, 0.94, sn);
+        float armorGrid  = smoothstep(0.02, 0.06, abs(fract(vTheta * 3.82 + 0.5) - 0.5));
 
-        // Illuminate selected circular rings every 3rd bay cleanly in Emerald Green (#20C76A)
-        float selectedRing = 1.0 - step(0.1, mod(ribIdx, 3.0));
-        float ringPulse = 0.78 + 0.22 * sin(vT * 0.22 - uTime * 2.1 - uScrollPhase * 0.4);
+        // 1. Base metallic curved architecture + subtle steel speculars
+        float wallSpec = pow(0.5 + 0.5 * cos(vTheta * 2.0 - 0.4 + uScrollPhase * 0.08), 2.4);
+        vec3 col = mix(C_ABYSS, C_DARK_STEEL, 0.38 + wallSpec * 0.46);
+        col += mix(C_INDIGO_BOUNCE, C_DEEP_BLUE, 0.5 + 0.5 * sn) * (0.14 + wallSpec * 0.24) * armorGrid;
 
-        vec3 coveCol = mix(C_METALLIC_FOREST, C_EMERALD, selectedRing * 0.82);
-        col = mix(col + coveCol * (0.28 + selectedRing * 0.42) * ringPulse, C_DEEP_BLACK, ribBody * 0.78);
-        col += mix(C_MUTED_SILVER * 0.32, C_EMERALD, selectedRing * 0.85) * ribBevel * (0.34 + selectedRing * 0.48);
+        // 2. Alternating concentric Neon Magenta & Neon Cyan illuminated rings aligned to physical ribs (2.6 spacing)
+        float ribCoord  = vT / 2.6 + 0.5;
+        float ribIdx    = floor(ribCoord);
+        float ribPhase  = fract(ribCoord);
+        float distRing  = abs(ribPhase - 0.5);
+        float isCyan    = step(0.5, mod(ribIdx, 2.0));
 
-        // Controlled forward wave pulse along corridor
-        float surgeWave = pow(0.5 + 0.5 * sin(vT * 0.18 - uTime * 2.6 - uScrollPhase * 0.82), 8.0);
-        col += C_EMERALD * surgeWave * (0.18 + uWave * 0.36);
+        vec3 ringNeon   = mix(C_MAGENTA, C_CYAN, isCyan);
+        vec3 ringCore   = mix(C_MAGENTA_HOT, C_CYAN_HOT, isCyan);
 
-        // 8 Longitudinal futuristic light streaks — controlled neon highlights over metallic forest tracks
-        float trackIdx = floor((vTheta / TWO_PI) * 8.0 + 0.5);
-        float trackCoord = abs(fract((vTheta / TWO_PI) * 8.0 + 0.5) - 0.5);
+        // Natural optical light falloff from each recessed ring bay onto surrounding curved dark metal
+        float ringGlowWide = exp(-distRing * 4.8);
+        float ringGlowMid  = exp(-distRing * 14.5);
+        float ringTube     = exp(-distRing * 42.0);
+        float bayDarkCut   = smoothstep(0.06, 0.16, distRing);
 
-        float segOffset = fract(trackIdx * 0.37);
-        float segJoint = smoothstep(0.015, 0.032, abs(fract(vT * 0.20 + segOffset) - 0.5));
+        // Overhead spine trims bright arch rings cleanly at top center just like the architectural reference
+        float archEmitter  = upperZone * (1.0 - spineCut * 0.84);
 
-        float barCore = (1.0 - smoothstep(0.014, 0.036, trackCoord)) * segJoint;
-        float barMidHalo = exp(-trackCoord * 14.0) * (0.55 + 0.45 * segJoint);
-        float barWideBloom = exp(-trackCoord * 5.2);
+        // 3. Forward-moving glowing light wave & traveling beacon gliding (+t) toward vanishing point
+        float forwardSurge  = pow(0.5 + 0.5 * sin(vT * 0.21 - uTime * 3.1 - uScrollPhase * 0.85), 6.0);
+        float beaconFrac    = fract(vT * 0.036 - uTime * 0.34 - uScrollPhase * 0.06);
+        float forwardBeacon = exp(-pow(beaconFrac - 0.62, 2.0) * 68.0);
+        float forwardGain   = 0.82 + forwardSurge * (0.42 + uWave * 0.25) + forwardBeacon * 0.68;
 
-        float stripWave = 0.84 + 0.24 * sin(vT * 0.24 - uTime * 2.4 + trackIdx * 0.85);
-        vec3 streakHighlight = mix(C_EMERALD, C_NEON_GREEN, 0.58 + uWarp * 0.28);
+        col *= (0.42 + 0.58 * bayDarkCut);
+        col += ringNeon * ringGlowWide * (0.28 + 0.38 * archEmitter) * forwardGain;
+        col += ringNeon * ringGlowMid  * 0.68 * archEmitter * forwardGain;
+        col += ringCore * ringTube     * 0.92 * archEmitter * forwardGain;
 
-        col += C_METALLIC_FOREST * barWideBloom * (0.42 + vWaveCrest * 0.16);
-        col += C_EMERALD * barMidHalo * (0.62 + uWave * 0.26) * stripWave;
-        col = mix(col, streakHighlight * (1.05 + uWarp * 0.28) * stripWave, barCore * 0.92);
+        // Overhead ceiling recessed mechanical track with subtle cyan status nodes
+        float ceilingSlot = spineCut * smoothstep(0.025, 0.075, abs(fract(ribCoord) - 0.5));
+        float ceilingNode = spineCut * exp(-abs(cs) * 18.0) * exp(-abs(ribPhase - 0.5) * 14.0);
+        col = mix(col, C_ABYSS * 1.15, ceilingSlot * 0.72);
+        col += C_CYAN * ceilingNode * (0.75 + forwardBeacon * 0.95);
 
-        // Subtle muted-silver & forest metallic seam lines between ribs
-        float railCoord = abs(fract((vTheta / TWO_PI) * 8.0) - 0.5);
-        float silverRail = (1.0 - smoothstep(0.006, 0.018, railCoord)) * (1.0 - ribBody * 0.68);
-        col += mix(C_METALLIC_FOREST, C_MUTED_SILVER, 0.45) * silverRail * (0.28 + uWave * 0.20);
+        // 4. Side & upper-mid longitudinal recessed neon light channels (subtle crisp framing)
+        float sideMask = smoothstep(0.18, 0.38, abs(cs)) * smoothstep(-0.55, 0.62, sn) * (1.0 - spineCut);
+        float sideLine = exp(-abs(abs(sn) - 0.26) * 34.0) * sideMask;
+        float sidePacketPhase = fract(vT * 0.065 - uTime * 0.58 - uScrollPhase * 0.14);
+        float sidePacket = exp(-pow(sidePacketPhase - 0.72, 2.0) * 58.0) * smoothstep(0.18, 0.72, sidePacketPhase);
+        col += mix(C_MAGENTA, C_CYAN, 0.5 + 0.5 * sin(ribIdx)) * sideLine * (0.34 + sidePacket * 0.95);
 
-        col += C_EMERALD * pow(vWaveCrest, 3.0) * (0.06 + uWave * 0.18);
+        // 5. Glossy dark lower floor corridor: twin neon magenta rails, center cyan track, & mirror reflections
+        // Dark reflective obsidian glass floor base
+        vec3 floorBase = mix(C_ABYSS, C_DARK_STEEL * 0.55, exp(-abs(cs) * 4.2));
+        // Mirror reflection of alternating concentric rings curved across the glossy floor
+        float fresnelReflect = exp(-abs(cs) * 2.15) * (0.42 + 0.58 * pow(1.0 - abs(cs), 1.4));
+        float floorReflWide  = exp(-distRing * 6.5);
+        float floorReflSharp = exp(-distRing * 17.0);
+        vec3 floorReflection = ringNeon * (floorReflWide * 0.34 + floorReflSharp * 0.42) * fresnelReflect * forwardGain;
 
-        // Atmospheric deep Doom Green depth gradient keeping the central vanishing point dramatic & prominent
-        float midHaze = smoothstep(18.0, 62.0, vDepth) * (1.0 - smoothstep(72.0, 114.0, vDepth));
-        col = mix(col, mix(C_DOOM_DARK, C_EMERALD, 0.24), midHaze * 0.38);
+        // Twin longitudinal glowing Neon Magenta floor rails flanking the floor track
+        float railOffset = abs(abs(cs) - 0.54);
+        float outerRail  = abs(abs(cs) - 0.76);
+        float railCore   = exp(-railOffset * 48.0);
+        float railHalo   = exp(-railOffset * 13.0);
+        float railSub    = exp(-outerRail * 28.0);
 
-        // Strong vanishing-point depth contrast to #06130D
-        float farFade = 1.0 - smoothstep(66.0, 108.0, vDepth);
-        col = mix(C_DEEP_BLACK * 0.55, col, farFade);
+        // Forward-racing glowing light pulses moving smoothly down the floor rails (+t)
+        float railPulsePhase = fract(vT * 0.075 - uTime * 0.68 - uScrollPhase * 0.16);
+        float railPacket = exp(-pow(railPulsePhase - 0.76, 2.0) * 46.0) * smoothstep(0.24, 0.76, railPulsePhase);
 
+        // Segmented Neon Cyan center floor spine track with forward-traveling energy pulse
+        float centerTrack = exp(-abs(cs) * 44.0);
+        float dashMask    = smoothstep(0.10, 0.22, abs(fract(vT * 0.45) - 0.5));
+        float spinePacket = exp(-pow(fract(vT * 0.085 - uTime * 0.78 - uScrollPhase * 0.16) - 0.78, 2.0) * 44.0);
+
+        vec3 floorCol = floorBase + floorReflection;
+        floorCol += C_MAGENTA     * railHalo * (0.55 + railPacket * 0.55);
+        floorCol += C_MAGENTA_HOT * railCore * (0.85 + railPacket * 0.65 + uWarp * 0.25);
+        floorCol += C_INDIGO_BOUNCE * railSub * 1.45;
+        floorCol += C_CYAN        * centerTrack * dashMask * (0.72 + spinePacket * 0.75);
+        floorCol += C_CYAN_HOT    * centerTrack * dashMask * spinePacket * 0.65;
+
+        col = mix(col, floorCol, floorZone);
+
+        // Forward beacon ambient illumination sweep across the whole tunnel cross-section
+        col += mix(C_MAGENTA, C_CYAN, 0.5 + 0.5 * isCyan) * forwardBeacon * (0.14 + uWave * 0.14);
+
+        // Natural mid-depth atmospheric neon haze & crisp dark central vanishing aperture
+        float midAtmosphere = smoothstep(14.0, 52.0, vDepth) * (1.0 - smoothstep(68.0, 112.0, vDepth));
+        vec3 hazeCol = mix(C_INDIGO_BOUNCE, C_DEEP_BLUE, 0.48 + 0.25 * sin(uTime * 0.7));
+        col += hazeCol * midAtmosphere * 0.44;
+
+        float farFade = 1.0 - smoothstep(64.0, 108.0, vDepth);
+        col = mix(C_ABYSS * 0.62, col, farFade);
+
+        // Gentle filmic highlight roll-off so glowing filaments look luminous & natural without harsh clipping
+        col = col / (1.0 + col * 0.24);
         col *= (1.0 - uDim * 0.68);
 
         gl_FragColor = vec4(col, 1.0);
@@ -702,7 +749,7 @@ function updateRollingTunnelMesh(
   tubeTAttr.needsUpdate = true;
 }
 
-// ─── LAYER 2: PHYSICAL 3D SCULPTED FULL-SURROUND STEEL RINGS WITH RADIANT GREEN GLOWING RIMS ───
+// ─── LAYER 2: SCULPTED CONCENTRIC RIBS WITH ALTERNATING NEON MAGENTA & CYAN TUBES + FORWARD PULSE ───
 function createTunnelRibs() {
   const vertsPerRib = (RIB_ARC_SEGS + 1) * 2;
   const totalVerts = RIB_COUNT * vertsPerRib;
@@ -751,22 +798,29 @@ function createTunnelRibs() {
       uniform float uWave;
       uniform float uScrollPhase;
       varying float vEdge;
+      varying float vTheta;
       varying float vDepth;
-      varying float vPulse;
-      varying float vSelected;
+      varying float vForwardGlow;
+      varying float vIsCyan;
 
       void main() {
         vEdge = aEdge;
-        float w1 = sin(aT * 0.42 - uScrollPhase * 0.92 + aTheta * 2.0);
-        float w2 = cos(aT * 0.22 + uTime * 1.4 - aTheta * 3.0);
-        float amp = 0.05 + uWave * 0.30;
-        float rawDisp = (w1 * 0.68 + w2 * 0.32) * amp;
-        float disp = clamp(rawDisp, 0.0, 0.34);
+        vTheta = aTheta;
 
-        // Selected circular rings receive stronger emerald illumination while structural rings stay metallic dark forest
+        float w1 = sin(aT * 0.36 - uScrollPhase * 0.85 + aTheta * 2.0);
+        float w2 = cos(aT * 0.18 + uTime * 1.15 - aTheta * 3.0);
+        float amp = 0.025 + uWave * 0.20;
+        float rawDisp = (w1 * 0.68 + w2 * 0.32) * amp;
+        float disp = clamp(rawDisp, 0.0, 0.24);
+
+        // Alternate ring color cleanly between Electric Magenta and Electric Cyan down the tunnel
         float ribStep = floor(aT / 2.6 + 0.5);
-        vSelected = 1.0 - step(0.1, mod(ribStep, 3.0));
-        vPulse = 0.82 + 0.18 * sin(aT * 0.24 - uTime * 2.2 - uScrollPhase * 0.55);
+        vIsCyan = step(0.5, mod(ribStep, 2.0));
+
+        // Forward-traveling glowing light surge moving into the tunnel (+aT)
+        float surge = pow(0.5 + 0.5 * sin(aT * 0.21 - uTime * 3.1 - uScrollPhase * 0.85), 6.0);
+        float beacon = exp(-pow(fract(aT * 0.036 - uTime * 0.34 - uScrollPhase * 0.06) - 0.62, 2.0) * 68.0);
+        vForwardGlow = 0.82 + surge * 0.42 + beacon * 0.72;
 
         vec3 displaced = position + aRadial * disp;
         vec4 mv = modelViewMatrix * vec4(displaced, 1.0);
@@ -777,26 +831,41 @@ function createTunnelRibs() {
     fragmentShader: /* glsl */ `
       uniform float uDim;
       varying float vEdge;
+      varying float vTheta;
       varying float vDepth;
-      varying float vPulse;
-      varying float vSelected;
-      void main() {
-        vec3 metalBody   = vec3(0.0235, 0.0745, 0.0510); // #06130D
-        vec3 doomBody    = vec3(0.0706, 0.2392, 0.1529); // #123D27
-        vec3 emeraldRim  = vec3(0.1255, 0.7804, 0.4157); // #20C76A
-        vec3 neonRim     = vec3(0.3216, 1.0000, 0.5686); // #52FF91
-        vec3 silverSheen = vec3(0.6549, 0.7804, 0.6980); // #A7C7B2
+      varying float vForwardGlow;
+      varying float vIsCyan;
 
-        float rim = pow(vEdge, 3.4);
-        vec3 baseCol = mix(metalBody, doomBody, 0.45);
-        vec3 rimTarget = mix(silverSheen * 0.42, mix(emeraldRim, neonRim, 0.38), vSelected);
-        vec3 col = mix(baseCol, rimTarget * vPulse, rim * (0.55 + vSelected * 0.45));
+      void main() {
+        float sn = sin(vTheta);
+        // Physical ribs wrap the illuminated ceiling/wall arches and step back cleanly across the reflective floor bay
+        float archMask = 1.0 - smoothstep(-0.56, -0.76, sn);
+        float overheadCut = 1.0 - smoothstep(0.87, 0.94, sn) * 0.84;
+
+        vec3 darkFrame   = vec3(0.022, 0.024, 0.068);
+        vec3 indigoMetal = vec3(0.085, 0.065, 0.220);
+
+        vec3 magNeon     = vec3(0.840, 0.165, 1.000);
+        vec3 magCore     = vec3(1.000, 0.820, 1.000);
+        vec3 cyanNeon    = vec3(0.080, 0.760, 1.000);
+        vec3 cyanCore    = vec3(0.850, 0.985, 1.000);
+
+        vec3 neonCol = mix(magNeon, cyanNeon, vIsCyan);
+        vec3 coreCol = mix(magCore, cyanCore, vIsCyan);
+
+        float innerGlow = pow(vEdge, 2.4);
+        float hotEdge   = pow(vEdge, 7.5);
+
+        vec3 col = mix(darkFrame, indigoMetal, 0.35 + vEdge * 0.35);
+        col += neonCol * innerGlow * 0.92 * vForwardGlow * overheadCut;
+        col += coreCol * hotEdge   * 0.85 * vForwardGlow * overheadCut;
+        col = col / (1.0 + col * 0.22);
 
         float farFade = 1.0 - smoothstep(56.0, 96.0, vDepth);
         float nearFade = smoothstep(0.25, 0.95, vDepth);
         col *= farFade * (1.0 - uDim * 0.72);
 
-        gl_FragColor = vec4(col, farFade * nearFade);
+        gl_FragColor = vec4(col, farFade * nearFade * (0.28 + 0.72 * archMask));
       }
     `,
     side: DoubleSide,
@@ -1253,32 +1322,45 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
             const cy = h * 0.5;
             const maxR = Math.hypot(w, h) * 0.62;
             const bgGrad = ctx2d.createRadialGradient(cx, cy, 4, cx, cy, maxR);
-            bgGrad.addColorStop(0, "#123D27");
-            bgGrad.addColorStop(0.28, "#0B2418");
-            bgGrad.addColorStop(1, "#06130D");
+            bgGrad.addColorStop(0, "#05040D");
+            bgGrad.addColorStop(0.22, "#190C3E");
+            bgGrad.addColorStop(0.55, "#0B0C22");
+            bgGrad.addColorStop(1, "#04040B");
             ctx2d.fillStyle = bgGrad;
             ctx2d.fillRect(0, 0, w, h);
 
             ctx2d.save();
-            for (let k = 0; k < 8; k += 1) {
-              const ang = (k / 8) * Math.PI * 2;
-              ctx2d.strokeStyle = k % 2 === 0 ? "rgba(32, 199, 106, 0.25)" : "rgba(18, 61, 39, 0.45)";
-              ctx2d.lineWidth = k % 2 === 0 ? 1.5 : 1;
+            // Twin neon magenta floor rails + center cyan spine perspective lines
+            const floorLines: Array<{ x1: number; y1: number; color: string; width: number }> = [
+              { x1: cx - w * 0.44, y1: h, color: "rgba(225, 58, 255, 0.72)", width: 2.2 },
+              { x1: cx + w * 0.44, y1: h, color: "rgba(225, 58, 255, 0.72)", width: 2.2 },
+              { x1: cx, y1: h, color: "rgba(28, 206, 255, 0.68)", width: 1.8 },
+              { x1: cx - w * 0.52, y1: h * 0.14, color: "rgba(130, 56, 255, 0.25)", width: 1.1 },
+              { x1: cx + w * 0.52, y1: h * 0.14, color: "rgba(130, 56, 255, 0.25)", width: 1.1 },
+            ];
+            for (const line of floorLines) {
+              ctx2d.strokeStyle = line.color;
+              ctx2d.lineWidth = line.width;
               ctx2d.beginPath();
-              ctx2d.moveTo(cx + Math.cos(ang) * 18, cy + Math.sin(ang) * 18);
-              ctx2d.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+              ctx2d.moveTo(cx, cy);
+              ctx2d.lineTo(line.x1, line.y1);
               ctx2d.stroke();
             }
 
+            // Alternating neon magenta & cyan concentric rings + forward-moving light wave
             const ringCount = 14;
+            const forwardBeaconPos = ((phase * 0.34) % 1 + 1) % 1;
             for (let rIdx = 0; rIdx < ringCount; rIdx += 1) {
-              const frac = (rIdx + ((phase * 0.45 + camT * 0.14) % 1 + 1) % 1) / ringCount;
+              const frac = (rIdx + ((phase * 0.42 + camT * 0.14) % 1 + 1) % 1) / ringCount;
               const radius = 16 + Math.pow(frac, 1.85) * maxR;
-              const lit = rIdx % 3 === 0;
-              ctx2d.strokeStyle = lit
-                ? `rgba(82, 255, 145, ${0.12 + frac * 0.42})`
-                : `rgba(32, 199, 106, ${0.08 + frac * 0.18})`;
-              ctx2d.lineWidth = lit ? 2 : 1;
+              const isCyan = rIdx % 2 === 1;
+              const distBeacon = Math.abs(frac - (1 - forwardBeaconPos));
+              const beaconBoost = Math.exp(-distBeacon * distBeacon * 42) * 0.45;
+              const alpha = 0.16 + frac * 0.48 + beaconBoost;
+              ctx2d.strokeStyle = isCyan
+                ? `rgba(38, 214, 255, ${Math.min(0.95, alpha)})`
+                : `rgba(224, 62, 255, ${Math.min(0.95, alpha)})`;
+              ctx2d.lineWidth = 1.6 + beaconBoost * 2.2;
               ctx2d.beginPath();
               ctx2d.arc(cx, cy, radius, 0, Math.PI * 2);
               ctx2d.stroke();
@@ -1421,15 +1503,15 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 
       renderer.autoClear = false;
-      renderer.setClearColor("#06130D", 1);
+      renderer.setClearColor("#04040B", 1);
 
       const path = new EndlessTunnelPath(START + n * SPACING + 160);
 
-      // Layer 1 (Background): Metallic Black + Doom Green tunnel wall
+      // Layer 1 (Background): Realistic Midnight Obsidian + Neon Magenta & Cyan tunnel wall
       const tunnel = createArchitecturalTunnelMesh();
       bgScene.add(tunnel.mesh);
 
-      // Layer 2 (Background): Sculpted metallic forest rings with emerald rims
+      // Layer 2 (Background): Concentric alternating neon magenta & cyan glowing tunnel ribs
       const ribs = createTunnelRibs();
       bgScene.add(ribs.mesh);
 
@@ -2407,9 +2489,9 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           tabIndex={0}
           role="group"
           aria-roledescription="carousel"
-          aria-label={`Endless glowing Doomsday green 3D wave tunnel with ${n} dark opaque Avengers section squares and clickable official organiser plaques.`}
+          aria-label={`Endless realistic neon magenta and cyan 3D tunnel with forward-moving light waves, ${n} Avengers section squares, and clickable official organiser plaques.`}
           className={cn(
-            "@container relative isolate overflow-hidden bg-[#06130D] text-[#DBD8CC] outline-none select-none touch-none",
+            "@container relative isolate overflow-hidden bg-[#04040B] text-[#DBD8CC] outline-none select-none touch-none",
             (hoveringOrganiser || focusedOrganiser !== null) && "cursor-pointer",
             className
           )}
@@ -2523,7 +2605,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                   exit={{ opacity: 0, y: 10, transition: { duration: 0.2 } }}
                   className="pointer-events-none fixed inset-x-0 bottom-8 z-20 flex flex-col items-center justify-center gap-4 px-4 text-center sm:bottom-12"
                 >
-                  <p className="font-hero text-3xl tracking-[0.10em] text-[#FFFFFF] uppercase drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)] [text-shadow:0_0_28px_rgba(32,199,106,0.72)] sm:text-5xl md:text-[58px]">
+                  <p className="font-hero text-3xl tracking-[0.10em] text-[#FFFFFF] uppercase drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)] [text-shadow:0_0_28px_rgba(224,62,255,0.72),0_0_46px_rgba(38,214,255,0.45)] sm:text-5xl md:text-[58px]">
                     WELCOME TO DOOMSDAY
                   </p>
 
@@ -2532,13 +2614,13 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                     onClick={() => api.current?.stepSection(1)}
                     animate={{
                       boxShadow: [
-                        "0 0 22px rgba(82,255,145,0.42)",
-                        "0 0 38px rgba(82,255,145,0.78)",
-                        "0 0 22px rgba(82,255,145,0.42)",
+                        "0 0 22px rgba(38,214,255,0.42)",
+                        "0 0 38px rgba(224,62,255,0.68)",
+                        "0 0 22px rgba(38,214,255,0.42)",
                       ],
                     }}
                     transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
-                    className="pointer-events-auto group inline-flex cursor-pointer items-center gap-3 rounded-lg border-2 border-[#52FF91] bg-[#06130D]/92 px-7 py-3 text-[#52FF91] transition-colors hover:bg-[#52FF91] hover:text-[#06130D] sm:px-8 sm:py-3.5"
+                    className="pointer-events-auto group inline-flex cursor-pointer items-center gap-3 rounded-lg border-2 border-[#26D6FF] bg-[#04040B]/92 px-7 py-3 text-[#26D6FF] transition-colors hover:border-[#EE55FF] hover:bg-[#EE55FF] hover:text-[#04040B] sm:px-8 sm:py-3.5"
                   >
                     <span className="font-eyebrow text-xs font-bold tracking-[0.24em] uppercase sm:text-sm">
                       SCROLL TO ENTER
@@ -2556,7 +2638,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
               )}
           </AnimatePresence>
 
-          {/* MINIMAL RIGHT-EDGE DOOMSDAY HAIRLINE TICKS FOR DIRECT SECTION JUMP */}
+          {/* MINIMAL RIGHT-EDGE NEON HAIRLINE TICKS FOR DIRECT SECTION JUMP */}
           {entered && !heroVisible && !isExploring && (
             <nav
               aria-label="Tunnel sections"
@@ -2577,8 +2659,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                       className={cn(
                         "block h-px transition-all duration-300",
                         isCurrent
-                          ? "w-7 bg-[#41D54B] shadow-[0_0_12px_rgba(65,213,75,0.9)]"
-                          : "w-3 bg-[#71826A]/55 group-hover:w-5 group-hover:bg-[#B07D37]"
+                          ? "w-7 bg-[#26D6FF] shadow-[0_0_12px_rgba(38,214,255,0.92)]"
+                          : "w-3 bg-[#7D6FA8]/60 group-hover:w-5 group-hover:bg-[#EE55FF]"
                       )}
                     />
                   </button>

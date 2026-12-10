@@ -34,8 +34,6 @@ import {
   DEFAULT_ANNOUNCEMENTS,
   DEFAULT_EVENT_CONFIG,
   DEFAULT_TIMELINE,
-  HELP_DESK_CONTACTS,
-  HELP_DESK_FAQS,
   JUDGES_PANEL,
   ORGANISING_TEAM,
   SAMPLE_TEAMS,
@@ -115,6 +113,7 @@ interface PersistedPortalState {
   teams: ParticipantTeam[];
   eventConfig: EventMetaConfig;
   redeemedCoupons: Record<string, string>;
+  couponDiets: Record<string, 'Veg' | 'Non-Veg'>;
 }
 
 function loadInitialState(): PersistedPortalState {
@@ -127,6 +126,7 @@ function loadInitialState(): PersistedPortalState {
         teams: parsed.teams?.length ? parsed.teams : SAMPLE_TEAMS,
         eventConfig: parsed.eventConfig ?? DEFAULT_EVENT_CONFIG,
         redeemedCoupons: parsed.redeemedCoupons ?? {},
+        couponDiets: parsed.couponDiets ?? {},
       };
     }
   } catch {
@@ -138,6 +138,7 @@ function loadInitialState(): PersistedPortalState {
     teams: SAMPLE_TEAMS,
     eventConfig: DEFAULT_EVENT_CONFIG,
     redeemedCoupons: {},
+    couponDiets: {},
   };
 }
 
@@ -201,12 +202,15 @@ export default function App() {
   const coupons = useMemo(() => {
     if (!activeTeam) return [];
     return buildCouponsForTeam(activeTeam).map((coupon) => {
+      const savedDiet = portalState.couponDiets[coupon.id];
       const redeemedAt = portalState.redeemedCoupons[coupon.id];
-      return redeemedAt
-        ? { ...coupon, status: 'Redeemed' as const, redeemedAt }
-        : coupon;
+      return {
+        ...coupon,
+        dietType: savedDiet ?? coupon.dietType,
+        ...(redeemedAt ? { status: 'Redeemed' as const, redeemedAt } : {}),
+      };
     });
-  }, [activeTeam, portalState.redeemedCoupons]);
+  }, [activeTeam, portalState.couponDiets, portalState.redeemedCoupons]);
 
   const pitchingSlots = useMemo(() => {
     if (!activeTeam) return [];
@@ -267,35 +271,25 @@ export default function App() {
     setExploringIndex(null);
   };
 
-  const handleToggleCouponRedeem = (couponId: string) => {
-    setPortalState((prev) => {
-      const next = { ...prev.redeemedCoupons };
-      if (next[couponId]) {
-        delete next[couponId];
-      } else {
-        const now = new Date();
-        next[couponId] = now.toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-      }
-      return { ...prev, redeemedCoupons: next };
-    });
-  };
-
-  const handleResetCoupons = () => {
-    setPortalState((prev) => ({ ...prev, redeemedCoupons: {} }));
+  const handleChangeCouponDiet = (couponId: string, dietType: 'Veg' | 'Non-Veg') => {
+    setPortalState((prev) => ({
+      ...prev,
+      couponDiets: {
+        ...prev.couponDiets,
+        [couponId]: dietType,
+      },
+    }));
   };
 
   return (
     <SpiderCursor className="relative h-dvh w-screen overflow-hidden bg-[#050606] text-[#DBD8CC]">
-      {/* UNIFIED IGNITE 2.0 FORMAL PORTAL HEADER (Desktop & Mobile Responsive) */}
-      {entered && !showIntro && (
+      {/* UNIFIED IGNITE 2.0 FORMAL PORTAL HEADER (Hidden in Explore so users return to tunnel to switch sections) */}
+      {entered && !showIntro && exploringIndex === null && (
         <PortalHeader
           sections={CORRIDOR_SECTIONS}
           activeSectionId={activeHeaderSectionId}
           isAtEntry={isAtTunnelEntry}
-          isExploring={exploringIndex !== null}
+          isExploring={false}
           announcements={DEFAULT_ANNOUNCEMENTS}
           audioActive={audioActive}
           onToggleAudio={handleToggleAudio}
@@ -365,26 +359,20 @@ export default function App() {
           <FoodCouponsSection
             team={activeTeam}
             coupons={coupons}
-            onToggleRedeem={handleToggleCouponRedeem}
-            onResetCoupons={handleResetCoupons}
+            onChangeDiet={handleChangeCouponDiet}
           />
         )}
         {openSectionId === 'pitching-slots' && (
           <PitchingSlotsSection
             team={activeTeam}
             slots={pitchingSlots}
-            totalTeams={portalState.eventConfig.totalFinalistTeams}
           />
         )}
         {openSectionId === 'judges-panel' && (
           <JudgesPanelSection judges={JUDGES_PANEL} />
         )}
         {openSectionId === 'help-desk' && (
-          <HelpDeskSection
-            organisingTeam={ORGANISING_TEAM}
-            contacts={HELP_DESK_CONTACTS}
-            faqs={HELP_DESK_FAQS}
-          />
+          <HelpDeskSection organisingTeam={ORGANISING_TEAM} />
         )}
         {openSectionId === 'assigned-volunteers' && (
           <AssignedVolunteersSection

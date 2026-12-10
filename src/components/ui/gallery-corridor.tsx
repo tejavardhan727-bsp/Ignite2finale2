@@ -2462,7 +2462,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
             )}
           </AnimatePresence>
 
-          {/* MINIMAL SCROLL-TO-ENTER PROMPT AT TUNNEL ENTRANCE AFTER PAGE PEEL-OFF */}
+          {/* PROMINENT FLOATING WELCOME TO DOOMSDAY + HIGHLIGHTED SCROLL TO ENTER AT TUNNEL ENTRANCE */}
           <AnimatePresence>
             {entered &&
               !heroVisible &&
@@ -2470,32 +2470,47 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
               !focusedOrganiser &&
               presentedIndex === null &&
               !isExploring && (
-                <motion.button
+                <motion.div
                   key="scroll-to-enter-hint"
-                  type="button"
-                  onClick={() => api.current?.stepSection(1)}
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 14 }}
                   animate={{
                     opacity: 1,
                     y: 0,
-                    transition: { delay: 0.85, duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+                    transition: { delay: 0.45, duration: 0.45, ease: [0.22, 1, 0.36, 1] },
                   }}
-                  exit={{ opacity: 0, y: 8, transition: { duration: 0.22 } }}
-                  className="fixed bottom-7 left-1/2 z-20 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-1.5 text-[#A7C7B2]/85 transition-colors hover:text-[#52FF91] sm:bottom-9"
+                  exit={{ opacity: 0, y: 10, transition: { duration: 0.2 } }}
+                  className="pointer-events-none fixed inset-x-0 bottom-8 z-20 flex flex-col items-center justify-center gap-4 px-4 text-center sm:bottom-12"
                 >
-                  <span className="font-eyebrow text-[10px] font-bold tracking-[0.26em] uppercase sm:text-[11px]">
-                    Scroll to enter
-                  </span>
-                  <motion.span
-                    aria-hidden="true"
-                    animate={{ y: [0, 4, 0] }}
-                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-                    className="flex flex-col items-center"
+                  <p className="font-hero text-3xl tracking-[0.10em] text-[#FFFFFF] uppercase drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)] [text-shadow:0_0_28px_rgba(32,199,106,0.72)] sm:text-5xl md:text-[58px]">
+                    WELCOME TO DOOMSDAY
+                  </p>
+
+                  <motion.button
+                    type="button"
+                    onClick={() => api.current?.stepSection(1)}
+                    animate={{
+                      boxShadow: [
+                        "0 0 22px rgba(82,255,145,0.42)",
+                        "0 0 38px rgba(82,255,145,0.78)",
+                        "0 0 22px rgba(82,255,145,0.42)",
+                      ],
+                    }}
+                    transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
+                    className="pointer-events-auto group inline-flex cursor-pointer items-center gap-3 rounded-lg border-2 border-[#52FF91] bg-[#06130D]/92 px-7 py-3 text-[#52FF91] transition-colors hover:bg-[#52FF91] hover:text-[#06130D] sm:px-8 sm:py-3.5"
                   >
-                    <span className="h-3.5 w-px bg-gradient-to-b from-transparent to-[#20C76A]" />
-                    <ChevronDown className="h-3.5 w-3.5 text-[#20C76A]" />
-                  </motion.span>
-                </motion.button>
+                    <span className="font-eyebrow text-xs font-bold tracking-[0.24em] uppercase sm:text-sm">
+                      SCROLL TO ENTER
+                    </span>
+                    <motion.span
+                      aria-hidden="true"
+                      animate={{ y: [0, 4, 0] }}
+                      transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                      className="inline-flex items-center"
+                    >
+                      <ChevronDown className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </motion.span>
+                  </motion.button>
+                </motion.div>
               )}
           </AnimatePresence>
 

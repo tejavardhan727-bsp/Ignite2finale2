@@ -76,24 +76,24 @@ export const SectionOverlay: React.FC<SectionOverlayProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={activeSection.title}
-          className="fixed inset-x-0 top-14 bottom-0 z-50 flex flex-col bg-[#040605] text-[#DBD8CC] sm:top-16"
+          className="fixed inset-0 z-50 flex flex-col bg-[#000000] text-[#DEFFFE]"
         >
-          {/* Two-Layer Core J.A.R.V.I.S. Atom Background */}
-          <JarvisAtomBackground />
+          {/* Thunder Blue Two-Layer Core J.A.R.V.I.S. Atom Background with Scroll Lightning */}
+          <JarvisAtomBackground scrollContainerRef={scrollContainerRef} />
 
-          {/* Clean Section Sub-Bar: Bebas Neue Title + X Back Button Only */}
-          <div className="relative z-10 shrink-0 border-b border-[#123D27]/60 bg-[#050806]/90">
-            <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-5 py-2.5 sm:px-8">
-              <h2 className="truncate font-display text-2xl tracking-[0.06em] text-[#F5F7F5] uppercase sm:text-3xl">
+          {/* Clean Section Top Bar (No dashboard switching; must press X to return to tunnel) */}
+          <div className="relative z-10 shrink-0 border-b border-[#1A7FBF]/45 bg-[#000000]/90 backdrop-blur-sm">
+            <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+              <h2 className="truncate font-display text-2xl tracking-[0.06em] text-[#FFFFFF] uppercase [text-shadow:0_0_18px_rgba(0,240,255,0.45)] sm:text-3xl">
                 {activeSection.title}
               </h2>
 
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Back"
-                title="Back"
-                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-[#20C76A]/50 bg-[#0B2418]/80 text-[#DBD8CC] transition-colors hover:border-[#52FF91] hover:bg-[#20C76A] hover:text-[#06130D] sm:h-9 sm:w-9"
+                aria-label="Back to Tunnel"
+                title="Back to Tunnel"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#44CCFF]/55 bg-[#1A7FBF]/20 text-[#DEFFFE] transition-colors hover:border-[#00F0FF] hover:bg-[#00F0FF] hover:text-[#000000]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -112,21 +112,23 @@ export const SectionOverlay: React.FC<SectionOverlayProps> = ({
               >
                 {children}
 
-                {/* Official Organisers Footer (100% transparent background-removed logos; .ennovate strictly last) */}
-                <footer className="mt-14 border-t border-white/[0.10] pt-8 pb-2">
+                {/* Official Organisers Footer */}
+                <footer className="mt-14 border-t border-[#3F5781]/40 pt-8 pb-2">
                   <div className="flex flex-col items-center gap-5 sm:gap-6">
-                    <p className="font-eyebrow text-xs font-bold tracking-[0.2em] text-[#D8A74A] uppercase sm:text-[13px]">
+                    <p className="font-eyebrow text-xs font-bold tracking-[0.2em] text-[#44CCFF] uppercase sm:text-[13px]">
                       ORGANISED &amp; SUPPORTED BY
                     </p>
 
                     {collegePartner && (
-                      <div className="flex w-full justify-center border-b border-white/[0.08] pb-5">
-                        <img
-                          src={collegePartner.logoSrc}
-                          alt={collegePartner.name}
-                          draggable={false}
-                          className="h-auto max-h-14 w-full max-w-[780px] object-contain sm:max-h-20"
-                        />
+                      <div className="flex w-full justify-center border-b border-[#3F5781]/30 pb-5">
+                        <div className="rounded-md bg-[#FFFFFF] px-4 py-2 shadow-[0_6px_22px_rgba(0,0,0,0.65)]">
+                          <img
+                            src={collegePartner.logoSrc}
+                            alt={collegePartner.name}
+                            draggable={false}
+                            className="h-auto max-h-14 w-full max-w-[780px] object-contain sm:max-h-20"
+                          />
+                        </div>
                       </div>
                     )}
 
@@ -149,7 +151,7 @@ export const SectionOverlay: React.FC<SectionOverlayProps> = ({
                 </footer>
               </motion.div>
 
-              {/* Subtle single cute Avenger Easter-egg tucked cleanly at bottom-right */}
+              {/* Subtle cute Avenger Easter-egg tucked cleanly at bottom-right */}
               <img
                 src={SECTION_CUTE_STICKER[activeSection.id]}
                 alt=""

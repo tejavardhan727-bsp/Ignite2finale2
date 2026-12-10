@@ -73,6 +73,7 @@ export interface FoodCoupon {
   availabilityWindow: string;
   counterLocation: string;
   dietaryNote: string;
+  dietType: 'Veg' | 'Non-Veg';
   status: 'Available' | 'Redeemed';
   redeemedAt?: string;
 }
@@ -107,6 +108,7 @@ export interface OrganisingMember {
   id: string;
   name: string;
   role: string;
+  group?: 'Faculty' | 'Organising Team' | 'Volunteer';
   category: 'Event Coordination' | 'Technical Operations' | 'Registration Desk' | 'Hospitality & Meals' | 'Volunteers & Stage' | 'Emergency & Safety';
   department: string;
   college: string;
@@ -114,6 +116,7 @@ export interface OrganisingMember {
   email: string;
   linkedin: string;
   location: string;
+  photoSrc?: string;
   priority?: boolean;
 }
 
@@ -148,6 +151,7 @@ export interface VolunteerProfile {
   contactEmail: string;
   linkedin: string;
   stationLocation: string;
+  photoSrc?: string;
 }
 
 export interface AnnouncementItem {

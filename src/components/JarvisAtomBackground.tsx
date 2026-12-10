@@ -8,6 +8,22 @@ interface Vec3 {
 
 type Edge = [number, number];
 
+interface BoltSegment {
+  points: Array<[number, number]>;
+  branches: Array<Array<[number, number]>>;
+}
+
+interface ActiveStrike {
+  bornAt: number;
+  duration: number;
+  intensity: number;
+  bolts: BoltSegment[];
+}
+
+interface JarvisAtomBackgroundProps {
+  scrollContainerRef?: React.RefObject<HTMLDivElement | null> | null;
+}
+
 /**
  * Generates a subdivided icosahedron geodesic wireframe sphere (vertices + unique edges)
  * so the two-layer J.A.R.V.I.S. core renders true 3D counter-rotating polyhedral shells.
@@ -94,41 +110,53 @@ function buildGeodesicSphere(subdivisions: number): { verts: Vec3[]; edges: Edge
   return { verts, edges };
 }
 
-interface AsteroidSpec {
-  uStart: number; // Horizontal start along top-right spawn band (0.35 .. 1.38)
-  vStart: number; // Vertical start offset (-0.22 .. 0.38)
-  size: number;
-  speed: number; // Diagonal velocity factor
-  stagger: number; // Delay within each period (0 .. 0.42)
-  rotInit: number;
-  rotSpeed: number;
-  shape: Array<[number, number]>; // Precomputed unit rocky polygon vertices (zero GC)
-  facetSplit: number;
+function createForkedBolt(
+  cx: number,
+  cy: number,
+  startR: number,
+  endR: number,
+  baseAngle: number
+): BoltSegment {
+  const steps = 11;
+  const points: Array<[number, number]> = [];
+  const branches: Array<Array<[number, number]>> = [];
+
+  let curAngle = baseAngle;
+  for (let i = 0; i <= steps; i++) {
+    const frac = i / steps;
+    const r = startR + (endR - startR) * frac;
+    const jitter = i === 0 ? 0 : (Math.random() - 0.5) * 0.24;
+    curAngle = baseAngle + jitter * (0.6 + frac * 0.7);
+    const px = cx + Math.cos(curAngle) * r;
+    const py = cy + Math.sin(curAngle) * r;
+    points.push([px, py]);
+
+    if (i >= 3 && i <= steps - 2 && Math.random() < 0.44) {
+      const bSteps = 4;
+      const bAngle = curAngle + (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.36);
+      const bLen = (endR - startR) * (0.22 + Math.random() * 0.18);
+      const branchPts: Array<[number, number]> = [[px, py]];
+      for (let b = 1; b <= bSteps; b++) {
+        const bf = b / bSteps;
+        const ba = bAngle + (Math.random() - 0.5) * 0.32;
+        branchPts.push([
+          px + Math.cos(ba) * bLen * bf,
+          py + Math.sin(ba) * bLen * bf,
+        ]);
+      }
+      branches.push(branchPts);
+    }
+  }
+
+  return { points, branches };
 }
 
-const ASTEROID_SHAPES: Array<Array<[number, number]>> = [
-  [[-0.85, -0.35], [-0.25, -0.92], [0.58, -0.68], [0.95, -0.08], [0.68, 0.72], [-0.15, 0.88], [-0.92, 0.36]],
-  [[-0.92, -0.18], [-0.38, -0.84], [0.42, -0.82], [0.88, -0.14], [0.52, 0.84], [-0.46, 0.74]],
-  [[-0.78, -0.56], [0.12, -0.94], [0.84, -0.44], [0.90, 0.34], [0.22, 0.90], [-0.62, 0.62], [-0.94, 0.02]],
-  [[-0.88, -0.28], [-0.16, -0.86], [0.66, -0.58], [0.86, 0.24], [0.36, 0.86], [-0.54, 0.78]],
-];
-
-// Periodic diagonal wave of faceted Doom Green stone asteroids (top-right -> bottom-left)
-const ASTEROID_PERIOD_SEC = 4.6;
-const GREEN_ASTEROIDS: AsteroidSpec[] = [
-  { uStart: 0.62, vStart: -0.10, size: 11, speed: 0.56, stagger: 0.00, rotInit: 0.4, rotSpeed: 0.9, shape: ASTEROID_SHAPES[0], facetSplit: 2 },
-  { uStart: 0.88, vStart: -0.14, size: 15, speed: 0.62, stagger: 0.06, rotInit: 1.8, rotSpeed: -0.75, shape: ASTEROID_SHAPES[1], facetSplit: 3 },
-  { uStart: 1.06, vStart: 0.04, size: 9, speed: 0.54, stagger: 0.12, rotInit: 2.6, rotSpeed: 1.15, shape: ASTEROID_SHAPES[2], facetSplit: 2 },
-  { uStart: 0.74, vStart: -0.18, size: 13, speed: 0.60, stagger: 0.16, rotInit: 0.9, rotSpeed: -0.85, shape: ASTEROID_SHAPES[3], facetSplit: 3 },
-  { uStart: 1.18, vStart: 0.22, size: 16, speed: 0.66, stagger: 0.20, rotInit: 3.1, rotSpeed: 0.65, shape: ASTEROID_SHAPES[0], facetSplit: 3 },
-  { uStart: 0.96, vStart: -0.06, size: 10, speed: 0.52, stagger: 0.25, rotInit: 4.2, rotSpeed: -1.05, shape: ASTEROID_SHAPES[2], facetSplit: 2 },
-  { uStart: 0.48, vStart: -0.12, size: 8, speed: 0.58, stagger: 0.29, rotInit: 5.0, rotSpeed: 0.95, shape: ASTEROID_SHAPES[1], facetSplit: 2 },
-  { uStart: 1.24, vStart: 0.36, size: 14, speed: 0.64, stagger: 0.33, rotInit: 1.3, rotSpeed: -0.70, shape: ASTEROID_SHAPES[3], facetSplit: 3 },
-  { uStart: 0.82, vStart: -0.16, size: 12, speed: 0.55, stagger: 0.38, rotInit: 2.2, rotSpeed: 0.82, shape: ASTEROID_SHAPES[0], facetSplit: 2 },
-];
-
-export const JarvisAtomBackground: React.FC = () => {
+export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
+  scrollContainerRef,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const strikeQueueRef = useRef<ActiveStrike[]>([]);
+  const scrollPulseRef = useRef<number>(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -137,10 +165,9 @@ export const JarvisAtomBackground: React.FC = () => {
     if (!ctx) return;
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const innerCore = buildGeodesicSphere(1); // Inner polyhedral wireframe core (42 verts)
-    const outerCore = buildGeodesicSphere(2); // Outer denser geodesic wireframe layer (162 verts)
+    const innerCore = buildGeodesicSphere(1);
+    const outerCore = buildGeodesicSphere(2);
 
-    // Pre-allocated projected vertex buffers (zero GC in loop)
     const innerProjX = new Float32Array(innerCore.verts.length);
     const innerProjY = new Float32Array(innerCore.verts.length);
     const innerProjZ = new Float32Array(innerCore.verts.length);
@@ -168,6 +195,50 @@ export const JarvisAtomBackground: React.FC = () => {
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
+    const spawnThunderStrike = (now: number, boltCount: number, intensity: number) => {
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const baseR = Math.min(w, h) * 0.34;
+      const maxReach = Math.hypot(w, h) * 0.56;
+
+      const bolts: BoltSegment[] = [];
+      const baseTheta = Math.random() * Math.PI * 2;
+      for (let i = 0; i < boltCount; i++) {
+        const ang =
+          baseTheta + (i / boltCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
+        const startR = baseR * (0.28 + Math.random() * 0.25);
+        const endR = baseR * 1.35 + (maxReach - baseR * 1.1) * (0.55 + Math.random() * 0.45);
+        bolts.push(createForkedBolt(cx, cy, startR, endR, ang));
+      }
+
+      strikeQueueRef.current.push({
+        bornAt: now,
+        duration: 420 + Math.random() * 240,
+        intensity,
+        bolts,
+      });
+
+      if (strikeQueueRef.current.length > 6) {
+        strikeQueueRef.current.shift();
+      }
+    };
+
+    let lastScrollStrikeAt = 0;
+    const handleScroll = () => {
+      if (motionQuery.matches) return;
+      const now = performance.now();
+      scrollPulseRef.current = Math.min(1, scrollPulseRef.current + 0.55);
+      if (now - lastScrollStrikeAt > 150) {
+        lastScrollStrikeAt = now;
+        spawnThunderStrike(now, 3, 1.0);
+      }
+    };
+
+    const scrollEl = scrollContainerRef?.current ?? null;
+    if (scrollEl) {
+      scrollEl.addEventListener('scroll', handleScroll, { passive: true });
+    }
+
     const projectShell = (
       verts: Vec3[],
       outX: Float32Array,
@@ -186,13 +257,10 @@ export const JarvisAtomBackground: React.FC = () => {
 
       for (let i = 0; i < verts.length; i++) {
         const v = verts[i];
-        // Rotate Y
         const x1 = v.x * cyA + v.z * syA;
         const z1 = -v.x * syA + v.z * cyA;
-        // Rotate X
         const y2 = v.y * cxA - z1 * sxA;
         const z2 = v.y * sxA + z1 * cxA;
-        // Rotate Z
         const x3 = x1 * czA - y2 * szA;
         const y3 = x1 * szA + y2 * czA;
 
@@ -203,35 +271,66 @@ export const JarvisAtomBackground: React.FC = () => {
       }
     };
 
+    const strokePolyline = (pts: Array<[number, number]>) => {
+      if (pts.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i][0], pts[i][1]);
+      }
+      ctx.stroke();
+    };
+
     const startTime = performance.now();
+    let nextAmbientStrikeAt = startTime + 900;
 
     const drawFrame = (now: number) => {
       if (disposed) return;
       const still = motionQuery.matches;
       const t = still ? 0 : (now - startTime) * 0.001;
 
+      if (!still && now >= nextAmbientStrikeAt) {
+        spawnThunderStrike(now, Math.random() > 0.4 ? 3 : 2, 0.85);
+        nextAmbientStrikeAt = now + 1850 + Math.random() * 1900;
+      }
+
+      scrollPulseRef.current *= 0.92;
+      const surge = scrollPulseRef.current;
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#000000'; // #000000 Abyssal Black base
+      ctx.fillRect(0, 0, w, h);
 
       const cx = w * 0.5;
       const cy = h * 0.5;
       const baseR = Math.min(w, h) * 0.34;
 
-      // Subtle dark obsidian + muted gold/emerald deep-core glow
-      const glow = ctx.createRadialGradient(cx, cy, baseR * 0.05, cx, cy, baseR * 1.48);
-      glow.addColorStop(0, 'rgba(214, 146, 52, 0.16)');
-      glow.addColorStop(0.38, 'rgba(148, 92, 24, 0.08)');
-      glow.addColorStop(0.68, 'rgba(32, 199, 106, 0.035)');
-      glow.addColorStop(1, 'rgba(4, 6, 5, 0)');
-      ctx.fillStyle = glow;
+      // Active thunder flash boost
+      let activeFlash = surge * 0.35;
+      strikeQueueRef.current = strikeQueueRef.current.filter((s) => now - s.bornAt < s.duration);
+      for (const s of strikeQueueRef.current) {
+        const age = (now - s.bornAt) / s.duration;
+        const flicker = 0.72 + 0.28 * Math.sin(age * 36);
+        activeFlash = Math.max(activeFlash, (1 - age) * s.intensity * flicker);
+      }
+
+      // Storm cloud backdrop gradient (#000000 -> #424242 -> #3F5781 -> #1A7FBF -> #00F0FF -> #DEFFFE)
+      const cloudGlow = ctx.createRadialGradient(cx, cy, baseR * 0.04, cx, cy, Math.max(w, h) * 0.75);
+      cloudGlow.addColorStop(0, `rgba(222, 255, 254, ${(0.16 + activeFlash * 0.18).toFixed(3)})`);
+      cloudGlow.addColorStop(0.18, `rgba(0, 240, 255, ${(0.14 + activeFlash * 0.14).toFixed(3)})`);
+      cloudGlow.addColorStop(0.38, `rgba(26, 127, 191, ${(0.16 + activeFlash * 0.12).toFixed(3)})`);
+      cloudGlow.addColorStop(0.62, 'rgba(63, 87, 129, 0.10)');
+      cloudGlow.addColorStop(0.84, 'rgba(66, 66, 66, 0.05)');
+      cloudGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = cloudGlow;
       ctx.fillRect(0, 0, w, h);
 
-      // ─── OUTER CALIBRATION RINGS + TICK DIALS (matching reference aesthetic) ───
+      // ─── OUTER CALIBRATION RINGS + TICK DIALS (Thunder Blue Palette) ───
       const outerRings = [
-        { rx: baseR * 1.18, ry: baseR * 1.18, tilt: 0, color: 'rgba(182, 128, 52, 0.24)', ticks: 64 },
-        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, color: 'rgba(32, 199, 106, 0.22)', ticks: 0 },
-        { rx: baseR * 1.34, ry: baseR * 0.84, tilt: 0.48 - t * 0.035, color: 'rgba(214, 146, 52, 0.22)', ticks: 0 },
-        { rx: baseR * 1.04, ry: baseR * 1.04, tilt: t * 0.08, color: 'rgba(167, 199, 178, 0.14)', ticks: 36 },
+        { rx: baseR * 1.18, ry: baseR * 1.18, tilt: 0, color: 'rgba(68, 204, 255, 0.28)', ticks: 64 },
+        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, color: 'rgba(0, 240, 255, 0.25)', ticks: 0 },
+        { rx: baseR * 1.34, ry: baseR * 0.84, tilt: 0.48 - t * 0.035, color: 'rgba(26, 127, 191, 0.34)', ticks: 0 },
+        { rx: baseR * 1.04, ry: baseR * 1.04, tilt: t * 0.08, color: 'rgba(222, 255, 254, 0.18)', ticks: 36 },
       ];
 
       outerRings.forEach((ring) => {
@@ -255,84 +354,94 @@ export const JarvisAtomBackground: React.FC = () => {
             ctx.lineTo(cosA * ring.rx, sinA * ring.ry);
           }
           ctx.strokeStyle = ring.color;
-          ctx.lineWidth = 0.8;
+          ctx.lineWidth = 0.85;
           ctx.stroke();
         }
         ctx.restore();
       });
 
-      // ─── LAYER 2 (OUTER GEODESIC CORE): Warm Amber-Gold Wireframe Mesh ───
+      // ─── LAYER 2 (OUTER GEODESIC CORE): Deep Storm Blue / Electric Blue Arcs ───
       const outerRadius = baseR * 0.88;
       projectShell(
         outerCore.verts,
         outerProjX,
         outerProjY,
         outerProjZ,
-        0.28 + t * 0.11,
-        -t * 0.17,
+        0.28 + t * 0.12 + surge * 0.18,
+        -t * 0.19 - surge * 0.22,
         0.15,
         outerRadius,
         cx,
         cy
       );
 
-      ctx.lineWidth = 0.85;
+      ctx.lineWidth = 0.9;
       for (let i = 0; i < outerCore.edges.length; i++) {
         const [a, b] = outerCore.edges[i];
         const avgZ = (outerProjZ[a] + outerProjZ[b]) * 0.5;
-        const alpha = 0.09 + (avgZ + 1) * 0.14;
-        ctx.strokeStyle = `rgba(218, 146, 52, ${alpha.toFixed(3)})`;
+        const alpha = 0.12 + (avgZ + 1) * 0.16 + activeFlash * 0.14;
+        ctx.strokeStyle = `rgba(68, 204, 255, ${Math.min(0.65, alpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(outerProjX[a], outerProjY[a]);
         ctx.lineTo(outerProjX[b], outerProjY[b]);
         ctx.stroke();
       }
 
-      // ─── LAYER 1 (INNER GEODESIC CORE): Crisp Luminous Silver-Gold Mesh + Node Dots ───
+      // ─── LAYER 1 (INNER GEODESIC CORE): Blinding Cyan-White Wireframe Mesh + Node Dots ───
       const innerRadius = baseR * 0.56;
       projectShell(
         innerCore.verts,
         innerProjX,
         innerProjY,
         innerProjZ,
-        -0.34 + t * 0.24,
-        t * 0.31,
+        -0.34 + t * 0.26 + surge * 0.28,
+        t * 0.34 + surge * 0.25,
         -0.2,
         innerRadius,
         cx,
         cy
       );
 
-      ctx.lineWidth = 1.05;
+      ctx.lineWidth = 1.1;
       for (let i = 0; i < innerCore.edges.length; i++) {
         const [a, b] = innerCore.edges[i];
         const avgZ = (innerProjZ[a] + innerProjZ[b]) * 0.5;
-        const alpha = 0.18 + (avgZ + 1) * 0.22;
-        ctx.strokeStyle = `rgba(226, 212, 178, ${alpha.toFixed(3)})`;
+        const alpha = 0.22 + (avgZ + 1) * 0.25 + activeFlash * 0.18;
+        ctx.strokeStyle = `rgba(222, 255, 254, ${Math.min(0.85, alpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(innerProjX[a], innerProjY[a]);
         ctx.lineTo(innerProjX[b], innerProjY[b]);
         ctx.stroke();
       }
 
-      // Luminous vertex nodes on inner layer core
       for (let i = 0; i < innerCore.verts.length; i++) {
         const z = innerProjZ[i];
         if (z < -0.55) continue;
-        const nodeAlpha = 0.35 + (z + 1) * 0.3;
-        const r = z > 0.2 ? 2.1 : 1.3;
-        ctx.fillStyle = `rgba(244, 240, 224, ${nodeAlpha.toFixed(3)})`;
+        const nodeAlpha = 0.4 + (z + 1) * 0.28 + activeFlash * 0.2;
+        const r = z > 0.2 ? 2.2 : 1.4;
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, nodeAlpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(innerProjX[i], innerProjY[i], r, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      // ─── BLINDING WHITE -> VIVID LIGHTNING CYAN ATOM CORE FLASH ───
+      const coreGlow = ctx.createRadialGradient(cx, cy, 1, cx, cy, baseR * 0.28);
+      coreGlow.addColorStop(0, `rgba(255, 255, 255, ${(0.55 + activeFlash * 0.45).toFixed(3)})`);
+      coreGlow.addColorStop(0.32, `rgba(222, 255, 254, ${(0.35 + activeFlash * 0.35).toFixed(3)})`);
+      coreGlow.addColorStop(0.68, `rgba(0, 240, 255, ${(0.16 + activeFlash * 0.22).toFixed(3)})`);
+      coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+
       // ─── REVOLVING ELECTRONS ON TILTED ATOMIC ORBITS ───
       const electronOrbits = [
-        { rx: baseR * 1.18, ry: baseR * 1.18, tilt: 0, speed: 0.72, phase: 0.4, color: '#52FF91' },
-        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, speed: -0.92, phase: 2.1, color: '#20C76A' },
-        { rx: baseR * 1.34, ry: baseR * 0.84, tilt: 0.48 - t * 0.035, speed: 0.84, phase: 4.3, color: '#F59E0B' },
-        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, speed: -0.92, phase: 5.24, color: '#A7C7B2' },
+        { rx: baseR * 1.18, ry: baseR * 1.18, tilt: 0, speed: 0.72, phase: 0.4, color: '#00F0FF' },
+        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, speed: -0.92, phase: 2.1, color: '#44CCFF' },
+        { rx: baseR * 1.34, ry: baseR * 0.84, tilt: 0.48 - t * 0.035, speed: 0.84, phase: 4.3, color: '#DEFFFE' },
+        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, speed: -0.92, phase: 5.24, color: '#1A7FBF' },
       ];
 
       electronOrbits.forEach((orb) => {
@@ -347,16 +456,15 @@ export const JarvisAtomBackground: React.FC = () => {
         ctx.save();
         const eGlow = ctx.createRadialGradient(ex, ey, 0.5, ex, ey, 14);
         eGlow.addColorStop(0, '#FFFFFF');
-        eGlow.addColorStop(0.28, orb.color);
+        eGlow.addColorStop(0.32, orb.color);
         eGlow.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = eGlow;
         ctx.beginPath();
         ctx.arc(ex, ey, 14, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp mini calibration ring around primary electrons like reference screenshot
         ctx.strokeStyle = orb.color;
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.65;
         ctx.lineWidth = 0.9;
         ctx.beginPath();
         ctx.arc(ex, ey, 8.5, 0, Math.PI * 2);
@@ -364,92 +472,47 @@ export const JarvisAtomBackground: React.FC = () => {
         ctx.restore();
       });
 
-      // ─── PERIODIC DIAGONAL GREEN STONE ASTEROIDS (Top-Right -> Bottom-Left) ───
-      const diagLen = Math.hypot(w, h) * 1.15;
-      const dirX = -0.74;
-      const dirY = 0.672;
-
-      GREEN_ASTEROIDS.forEach((ast) => {
-        const cyclePos = (t / ASTEROID_PERIOD_SEC) % 1;
-        const localT = (cyclePos - ast.stagger + 1) % 1;
-        const travelWindow = 0.56; // Active fall duration per periodic burst
-        if (localT > travelWindow) return;
-
-        const prog = localT / travelWindow;
-        const travel = prog * diagLen * (0.85 + ast.speed * 0.45);
-        const ax = ast.uStart * w + dirX * travel;
-        const ay = ast.vStart * h + dirY * travel;
-        if (ax < -60 || ay > h + 60 || ax > w + 160 || ay < -160) return;
-
-        // Smooth fade in at top-right entrance and fade out near bottom-left exit
-        const alpha =
-          Math.min(1, prog * 5.0) * Math.min(1, (1 - prog) * 4.0) * 0.92;
-
-        // Subtle emerald atmospheric trail behind each falling stone
+      // ─── THUNDERING LIGHTNING ARCS RADIATING FROM THE ATOM ───
+      if (!still && strikeQueueRef.current.length > 0) {
         ctx.save();
-        const trailLen = ast.size * 3.4;
-        const grad = ctx.createLinearGradient(
-          ax,
-          ay,
-          ax - dirX * trailLen,
-          ay - dirY * trailLen
-        );
-        grad.addColorStop(0, `rgba(82, 255, 145, ${(alpha * 0.34).toFixed(3)})`);
-        grad.addColorStop(0.5, `rgba(32, 199, 106, ${(alpha * 0.14).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(11, 36, 24, 0)');
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = Math.max(1.5, ast.size * 0.24);
-        ctx.beginPath();
-        ctx.moveTo(ax, ay);
-        ctx.lineTo(ax - dirX * trailLen, ay - dirY * trailLen);
-        ctx.stroke();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
 
-        // Faceted Doom Green rocky asteroid body
-        ctx.translate(ax, ay);
-        ctx.rotate(ast.rotInit + prog * ast.rotSpeed * 3.2);
-        const pts = ast.shape;
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0] * ast.size, pts[0][1] * ast.size);
-        for (let p = 1; p < pts.length; p++) {
-          ctx.lineTo(pts[p][0] * ast.size, pts[p][1] * ast.size);
+        for (const strike of strikeQueueRef.current) {
+          const age = (now - strike.bornAt) / strike.duration;
+          const fade = Math.max(0, 1 - age);
+          const flash = fade * (0.65 + 0.35 * Math.sin(age * 42)) * strike.intensity;
+          if (flash <= 0.02) continue;
+
+          for (const bolt of strike.bolts) {
+            // Outer Electric Blue Arcs (#44CCFF)
+            ctx.strokeStyle = `rgba(68, 204, 255, ${(flash * 0.38).toFixed(3)})`;
+            ctx.lineWidth = 5.5;
+            strokePolyline(bolt.points);
+
+            // Mid Vivid Lightning Cyan (#00F0FF)
+            ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.72).toFixed(3)})`;
+            ctx.lineWidth = 2.4;
+            strokePolyline(bolt.points);
+
+            // Inner Blinding White Core (#FFFFFF)
+            ctx.strokeStyle = `rgba(255, 255, 255, ${(flash * 0.92).toFixed(3)})`;
+            ctx.lineWidth = 1.05;
+            strokePolyline(bolt.points);
+
+            for (const branch of bolt.branches) {
+              ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.48).toFixed(3)})`;
+              ctx.lineWidth = 1.8;
+              strokePolyline(branch);
+
+              ctx.strokeStyle = `rgba(222, 255, 254, ${(flash * 0.78).toFixed(3)})`;
+              ctx.lineWidth = 0.85;
+              strokePolyline(branch);
+            }
+          }
         }
-        ctx.closePath();
-
-        const rockGrad = ctx.createLinearGradient(
-          -ast.size,
-          -ast.size,
-          ast.size,
-          ast.size
-        );
-        rockGrad.addColorStop(0, `rgba(32, 199, 106, ${alpha.toFixed(3)})`);
-        rockGrad.addColorStop(0.45, `rgba(18, 61, 39, ${alpha.toFixed(3)})`);
-        rockGrad.addColorStop(1, `rgba(6, 19, 13, ${alpha.toFixed(3)})`);
-        ctx.fillStyle = rockGrad;
-        ctx.fill();
-
-        // Internal crystalline facet crease
-        const fIdx = ast.facetSplit % pts.length;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(pts[0][0] * ast.size, pts[0][1] * ast.size);
-        ctx.moveTo(0, 0);
-        ctx.lineTo(pts[fIdx][0] * ast.size, pts[fIdx][1] * ast.size);
-        ctx.strokeStyle = `rgba(82, 255, 145, ${(alpha * 0.42).toFixed(3)})`;
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
-
-        // Outer crystalline rim
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0] * ast.size, pts[0][1] * ast.size);
-        for (let p = 1; p < pts.length; p++) {
-          ctx.lineTo(pts[p][0] * ast.size, pts[p][1] * ast.size);
-        }
-        ctx.closePath();
-        ctx.strokeStyle = `rgba(82, 255, 145, ${(alpha * 0.62).toFixed(3)})`;
-        ctx.lineWidth = 1.05;
-        ctx.stroke();
         ctx.restore();
-      });
+      }
 
       if (!still) {
         rafId = requestAnimationFrame(drawFrame);
@@ -462,15 +525,18 @@ export const JarvisAtomBackground: React.FC = () => {
       disposed = true;
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      if (scrollEl) {
+        scrollEl.removeEventListener('scroll', handleScroll);
+      }
     };
-  }, []);
+  }, [scrollContainerRef]);
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-14 bottom-0 z-0 overflow-hidden bg-[#040605] sm:top-16"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#000000]"
     >
-      <canvas ref={canvasRef} className="block h-full w-full opacity-90" />
+      <canvas ref={canvasRef} className="block h-full w-full opacity-95" />
     </div>
   );
 };

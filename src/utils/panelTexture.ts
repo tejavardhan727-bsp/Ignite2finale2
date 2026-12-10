@@ -20,8 +20,8 @@ interface HeroCropConfig {
 
 // Bespoke per-character framing so every hero is heroically visible inside the dark full-bleed square
 const HERO_CROP_BY_ID: Record<string, HeroCropConfig> = {
-  'participant-details': { mode: 'cover', focalX: 0.5, focalY: 0.16, zoom: 1.24 },
-  'event-timeline': { mode: 'cover', focalX: 0.5, focalY: 0.24, zoom: 1.1 },
+  'participant-details': { mode: 'cover', focalX: 0.5, focalY: 0.22, zoom: 1.02 },
+  'event-timeline': { mode: 'cover', focalX: 0.47, focalY: 0.36, zoom: 1.0 },
   'assigned-volunteers': { mode: 'cover', focalX: 0.5, focalY: 0.2, zoom: 1.06 },
   'food-coupons': { mode: 'cover', focalX: 0.52, focalY: 0.26, zoom: 1.14 },
   'judges-panel': { mode: 'cover', focalX: 0.47, focalY: 0.6, zoom: 1.18 },
@@ -284,9 +284,9 @@ export function createOrganiserPanelTexture(
     ctx.clearRect(0, 0, w, h);
 
     if (isWideHeader) {
-      // Appropriate dark obsidian-emerald architectural backdrop strictly for the tunnel college header
-      const inset = 14;
-      const radius = 26;
+      // Crisp solid white architectural backdrop strictly for the black-text PESCE college header
+      const inset = 10;
+      const radius = 22;
       const bw = w - inset * 2;
       const bh = h - inset * 2;
 
@@ -295,33 +295,14 @@ export function createOrganiserPanelTexture(
       ctx.roundRect(inset, inset, bw, bh, radius);
       ctx.clip();
 
-      const baseGrad = ctx.createLinearGradient(0, inset, 0, h - inset);
-      baseGrad.addColorStop(0, 'rgba(5, 11, 8, 0.98)');
-      baseGrad.addColorStop(0.5, 'rgba(7, 17, 12, 0.99)');
-      baseGrad.addColorStop(1, 'rgba(4, 9, 6, 0.98)');
-      ctx.fillStyle = baseGrad;
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(inset, inset, bw, bh);
-
-      const radialGlow = ctx.createRadialGradient(
-        w * 0.5,
-        h * 0.5,
-        h * 0.1,
-        w * 0.5,
-        h * 0.5,
-        w * 0.48
-      );
-      radialGlow.addColorStop(0, 'rgba(14, 42, 27, 0.52)');
-      radialGlow.addColorStop(1, 'rgba(4, 8, 6, 0)');
-      ctx.fillStyle = radialGlow;
-      ctx.fillRect(inset, inset, bw, bh);
-
       ctx.restore();
 
-      // Subtle inner hairline rim for clean legibility against tunnel ribs
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(inset + 2, inset + 2, bw - 4, bh - 4, radius - 2);
-      ctx.strokeStyle = 'rgba(216, 167, 74, 0.34)';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
       ctx.lineWidth = 3;
       ctx.stroke();
       ctx.restore();

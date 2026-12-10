@@ -12,7 +12,7 @@ export interface PanelLabelSpec {
 }
 
 interface HeroCropConfig {
-  mode: 'cover' | 'contain-wide';
+  mode: 'cover' | 'contain-wide' | 'contain-wide-bleed';
   focalX: number; // 0..1
   focalY: number; // 0..1
   zoom: number;
@@ -20,7 +20,7 @@ interface HeroCropConfig {
 
 // Bespoke per-character framing so every hero is heroically visible inside the dark full-bleed square
 const HERO_CROP_BY_ID: Record<string, HeroCropConfig> = {
-  'participant-details': { mode: 'contain-wide', focalX: 0.5, focalY: 0.42, zoom: 1.0 },
+  'participant-details': { mode: 'contain-wide-bleed', focalX: 0.22, focalY: 0.14, zoom: 1.12 },
   'event-timeline': { mode: 'cover', focalX: 0.47, focalY: 0.36, zoom: 1.0 },
   'assigned-volunteers': { mode: 'cover', focalX: 0.5, focalY: 0.2, zoom: 1.06 },
   'food-coupons': { mode: 'cover', focalX: 0.52, focalY: 0.26, zoom: 1.14 },
@@ -117,7 +117,65 @@ export function drawPanelLabelCanvas(
     ctx.rect(0, 0, width, height);
     ctx.clip();
 
-    if (crop.mode === 'contain-wide') {
+    if (crop.mode === 'contain-wide-bleed') {
+      // Zoom wide squad portrait inward so empty side margins trim cleanly while EVERY team member fits inside the square,
+      // then seamlessly extend sky & lower ground colors edge-to-edge so the entire square is 100% full-bleed
+      const drawW = width * crop.zoom;
+      const drawH = (img.naturalHeight / img.naturalWidth) * drawW;
+      const maxShiftX = Math.max(0, drawW - width);
+      const offsetX = -maxShiftX * crop.focalX;
+      const drawY = Math.round(height * crop.focalY);
+      const botEdge = drawY + drawH;
+
+      const sx = Math.max(0, (-offsetX / drawW) * img.naturalWidth);
+      const sw = Math.min(img.naturalWidth - sx, (width / drawW) * img.naturalWidth);
+
+      // Seamless top sky extension
+      if (drawY > 0) {
+        ctx.save();
+        ctx.filter = 'blur(8px)';
+        ctx.drawImage(img, sx, 0, sw, Math.min(28, img.naturalHeight), -12, -12, width + 24, drawY + 38);
+        ctx.restore();
+      }
+
+      // Seamless bottom vehicle/background extension
+      if (botEdge < height) {
+        const sampleH = Math.min(34, img.naturalHeight);
+        ctx.save();
+        ctx.filter = 'blur(8px)';
+        ctx.drawImage(
+          img,
+          sx,
+          Math.max(0, img.naturalHeight - sampleH),
+          sw,
+          sampleH,
+          -12,
+          botEdge - 26,
+          width + 24,
+          height - botEdge + 38
+        );
+        ctx.restore();
+      }
+
+      // Crisp zoomed squad portrait with every member inside the frame
+      ctx.drawImage(img, offsetX, drawY, drawW, drawH);
+
+      // Soft feathered edge blend across top/bottom seam lines so extension looks continuous
+      if (drawY > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        ctx.filter = 'blur(5px)';
+        ctx.drawImage(img, sx, 0, sw, 14, 0, drawY - 10, width, 24);
+        ctx.restore();
+      }
+      if (botEdge < height) {
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        ctx.filter = 'blur(5px)';
+        ctx.drawImage(img, sx, Math.max(0, img.naturalHeight - 16), sw, 16, 0, botEdge - 14, width, 26);
+        ctx.restore();
+      }
+    } else if (crop.mode === 'contain-wide') {
       // Wide squad photos: fit cleanly horizontally in upper/middle frame and feather top + bottom into obsidian
       const drawW = width;
       const drawH = (img.naturalHeight / img.naturalWidth) * drawW;

@@ -3,7 +3,6 @@ import {
   ExternalLink,
   Linkedin,
   Mail,
-  Phone,
   SlidersHorizontal,
   UserCheck,
 } from 'lucide-react';
@@ -154,15 +153,6 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
 
               <div className="space-y-2.5 border-t border-[#3F5781]/40 pt-4 text-sm text-[#DEFFFE]/90">
                 <a
-                  href={`tel:${leader.phone.replace(/\s+/g, '')}`}
-                  className="flex items-center gap-2.5 transition-colors hover:text-[#00F0FF]"
-                >
-                  <Phone className="h-4 w-4 shrink-0 text-[#44CCFF]" aria-hidden="true" />
-                  <span className="font-eyebrow text-xs font-semibold tabular-nums">
-                    {leader.phone}
-                  </span>
-                </a>
-                <a
                   href={`mailto:${leader.email}`}
                   className="flex items-center gap-2.5 transition-colors hover:text-[#00F0FF]"
                 >
@@ -223,14 +213,6 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
               </div>
 
               <div className="space-y-2 text-xs text-[#DEFFFE]/90">
-                <a
-                  href={`tel:${member.phone.replace(/\s+/g, '')}`}
-                  className="font-eyebrow flex items-center gap-2.5 font-semibold tabular-nums transition-colors hover:text-[#00F0FF]"
-                >
-                  <Phone className="h-3.5 w-3.5 shrink-0 text-[#44CCFF]" aria-hidden="true" />
-                  <span>{member.phone}</span>
-                </a>
-
                 <a
                   href={`mailto:${member.email}`}
                   className="font-eyebrow flex items-center gap-2.5 font-semibold transition-colors hover:text-[#00F0FF]"

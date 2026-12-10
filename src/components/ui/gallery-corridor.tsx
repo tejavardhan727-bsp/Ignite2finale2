@@ -150,13 +150,13 @@ const PANEL_H = 2 * RING_CELL;
 const PANEL_COLS = 18;
 const PANEL_ROWS = 16;
 
-const START = 40.0; // First section square at t = 40.0 (first organiser at exact midpoint t = 20.0)
-const SPACING = 40.0; // Periodic spacing between sections; every gap between section & organiser = 20.0 units
+const START = 76.0; // First section square at t = 76.0 (first organiser at exact midpoint t = 38.0)
+const SPACING = 76.0; // Spacious gap between consecutive sections (76.0) and between logos & sections (38.0)
 const BACK = 6.2;
 const PROXIMITY_RANGE = 7.4;
 const ORG_BACK = 5.4;
 const ORG_PROXIMITY_RANGE = 6.4;
-const SETTLE_WINDOW = 6.8;
+const SETTLE_WINDOW = 7.2;
 const REVEAL_MAX_DZ = 14.8; // Strict horizon: hide upcoming/future items until user scrolls closer
 const PATH_STEP = 0.25;
 
@@ -1228,7 +1228,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           clearTimeout(settleId);
           settleId = window.setTimeout(() => {
             if (disposed2d) return;
-            if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 5.2) {
+            if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 6.2) {
               targetCamT = COLLEGE_HEADER_STOP;
               return;
             }
@@ -1760,7 +1760,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         clearTimeout(settleTimer);
         settleTimer = window.setTimeout(() => {
           if (disposed) return;
-          if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 5.2) {
+          if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 6.2) {
             targetCamT = COLLEGE_HEADER_STOP;
             return;
           }
@@ -2022,13 +2022,13 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           setPresentedIndex(bestPresentedIdx);
         }
 
-        // Update Sides-only periodic Background-Removed Organiser Logos — exact 20-unit midpoint periodicity
+        // Update Sides-only periodic Background-Removed Organiser Logos — exact midpoint periodicity
         const cycleLenT = n * SPACING;
         let maxOrgK = 0;
 
         organiserPieces.forEach((op) => {
           const baseT = START + op.partner.slotOffset * SPACING;
-          const desiredCycle = Math.max(0, Math.round((camT + 22 - baseT) / cycleLenT));
+          const desiredCycle = Math.max(0, Math.round((camT + SPACING * 0.55 - baseT) / cycleLenT));
           if (desiredCycle !== op.cycle && focusedOrgIdxLocal !== op.index) {
             op.cycle = desiredCycle;
             op.place = placementForOrganiser(op.partner, desiredCycle, n);
@@ -2061,7 +2061,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         stickers.forEach((st) => {
           const spec = st.spec;
           const basePos0 = Math.max(14, START + spec.slotOffset * SPACING);
-          const desiredCycle = Math.max(0, Math.round((camT + 10 - basePos0) / cycleLenT));
+          const desiredCycle = Math.max(0, Math.round((camT + SPACING * 0.25 - basePos0) / cycleLenT));
           const tWorld = basePos0 + desiredCycle * cycleLenT;
 
           const dz = tWorld - camT;
@@ -2260,7 +2260,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) *
           (e.deltaMode === 1 ? 16 : 1);
         e.preventDefault();
-        targetCamT = Math.max(0, targetCamT + delta * 0.034);
+        targetCamT = Math.max(0, targetCamT + delta * 0.048);
         scheduleGentleSettle();
       };
 
@@ -2304,7 +2304,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
             canvas.setPointerCapture(e.pointerId);
           }
           if (!drag.moved) return;
-          targetCamT = Math.max(0, targetCamT - (dy * 42) / Math.max(h, 300));
+          targetCamT = Math.max(0, targetCamT - (dy * 54) / Math.max(h, 300));
           drag.y = e.clientY;
           return;
         }
@@ -2515,14 +2515,29 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                   transition={{ duration: 0.25 }}
                   className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center px-6"
                 >
-                  <div className="relative h-[min(56vw,430px)] w-[min(82vw,430px)] overflow-hidden border-2 border-[#D8A74A]/80 bg-[#040505] shadow-[0_24px_80px_rgba(0,0,0,0.9)]">
-                    {items[presentedIndex].imageSrc && (
-                      <img
-                        src={items[presentedIndex].imageSrc}
-                        alt={items[presentedIndex].title}
-                        className="h-full w-full object-cover object-top"
-                      />
-                    )}
+                  <div className="relative h-[min(78vw,430px)] w-[min(78vw,430px)] overflow-hidden border-2 border-[#D8A74A]/80 bg-[#040505] shadow-[0_24px_80px_rgba(0,0,0,0.9)]">
+                    {items[presentedIndex].imageSrc &&
+                      (items[presentedIndex].id === "participant-details" ? (
+                        <>
+                          <img
+                            src={items[presentedIndex].imageSrc}
+                            alt=""
+                            aria-hidden="true"
+                            className="absolute inset-0 h-full w-full scale-125 object-cover blur-md"
+                          />
+                          <img
+                            src={items[presentedIndex].imageSrc}
+                            alt={items[presentedIndex].title}
+                            className="relative h-full w-full -translate-y-4 scale-[1.12] object-contain object-[46%_center]"
+                          />
+                        </>
+                      ) : (
+                        <img
+                          src={items[presentedIndex].imageSrc}
+                          alt={items[presentedIndex].title}
+                          className="h-full w-full object-cover object-top"
+                        />
+                      ))}
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#040505] via-[#040505]/85 to-transparent px-4 pt-12 pb-16 text-center">
                       <h2 className="font-heading text-2xl font-bold tracking-wide text-[#F7F5EE] uppercase sm:text-3xl">
                         {items[presentedIndex].title}
@@ -2559,7 +2574,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
             )}
           </AnimatePresence>
 
-          {/* ON-SQUARE EXPLORE BUTTON: Strictly the ONLY way to enter inside a centered section square */}
+          {/* HIGHLIGHTED ON-SQUARE EXPLORE MORE CTA: Strictly the ONLY way to enter inside a centered section square */}
           <AnimatePresence>
             {entered && !heroVisible && presentedIndex !== null && !focusedOrganiser && !isExploring && (
               <motion.div
@@ -2571,17 +2586,33 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                 style={{ top: `${squareExploreTopPct.toFixed(2)}%` }}
                 className="pointer-events-none fixed left-1/2 z-20 -translate-x-1/2 -translate-y-1/2"
               >
-                <button
+                <motion.button
                   type="button"
                   onClick={() => onExploreSection(presentedIndex)}
-                  className="pointer-events-auto group inline-flex cursor-pointer items-center gap-2.5 border-2 border-[#D8A74A] bg-[#050606]/95 px-7 py-2.5 font-sans text-[13px] font-semibold tracking-[0.16em] text-[#F5F7F5] uppercase shadow-[0_8px_28px_rgba(5,6,6,0.85),0_0_24px_rgba(216,167,74,0.42)] transition-all duration-250 hover:border-[#FAC738] hover:bg-[#FAC738] hover:text-[#050606] hover:shadow-[0_10px_32px_rgba(250,199,56,0.72)] sm:px-9 sm:py-3 sm:text-[15px]"
+                  animate={{
+                    boxShadow: [
+                      "0 0 24px rgba(38,214,255,0.62), 0 0 48px rgba(238,85,255,0.38)",
+                      "0 0 36px rgba(238,85,255,0.82), 0 0 64px rgba(38,214,255,0.58)",
+                      "0 0 24px rgba(38,214,255,0.62), 0 0 48px rgba(238,85,255,0.38)",
+                    ],
+                  }}
+                  transition={{ duration: 1.9, repeat: Infinity, ease: "easeInOut" }}
+                  className="pointer-events-auto group relative inline-flex cursor-pointer items-center gap-3 overflow-hidden rounded-lg border-2 border-[#FFFFFF]/95 bg-gradient-to-r from-[#26D6FF] via-[#8FF4FF] to-[#EE55FF] px-8 py-3 font-sans text-sm font-bold tracking-[0.18em] text-[#04040B] uppercase transition-transform duration-200 hover:scale-105 active:scale-95 sm:px-10 sm:py-3.5 sm:text-base"
                 >
-                  <span>EXPLORE</span>
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-250 group-hover:translate-x-1"
+                  <span
                     aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/55 to-transparent transition-transform duration-700 group-hover:translate-x-full"
                   />
-                </button>
+                  <span className="relative">EXPLORE MORE</span>
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ x: [0, 4, 0] }}
+                    transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+                    className="relative inline-flex items-center"
+                  >
+                    <ArrowRight className="h-4 w-4 stroke-[2.5] sm:h-5 sm:w-5" />
+                  </motion.span>
+                </motion.button>
               </motion.div>
             )}
           </AnimatePresence>

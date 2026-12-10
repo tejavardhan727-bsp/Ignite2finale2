@@ -106,21 +106,6 @@ export const AssignedVolunteersSection: React.FC<AssignedVolunteersSectionProps>
 
           <div className="space-y-1">
             <dt className="font-eyebrow flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">
-              <Phone className="h-3.5 w-3.5 text-[#00F0FF]" aria-hidden="true" />
-              Mobile Number
-            </dt>
-            <dd>
-              <a
-                href={`tel:${volunteer.contactPhone.replace(/\s+/g, '')}`}
-                className="font-eyebrow text-sm font-semibold tabular-nums text-[#00F0FF] transition-colors hover:text-[#FFFFFF]"
-              >
-                {volunteer.contactPhone}
-              </a>
-            </dd>
-          </div>
-
-          <div className="space-y-1">
-            <dt className="font-eyebrow flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">
               <Mail className="h-3.5 w-3.5 text-[#00F0FF]" aria-hidden="true" />
               Email
             </dt>

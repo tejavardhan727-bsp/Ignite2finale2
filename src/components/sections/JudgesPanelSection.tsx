@@ -5,7 +5,6 @@ import {
   GraduationCap,
   Linkedin,
   Mail,
-  Phone,
   Scale,
 } from 'lucide-react';
 import type { JudgeProfile } from '../../types/portal';
@@ -57,13 +56,6 @@ export const JudgesPanelSection: React.FC<JudgesPanelSectionProps> = ({ judges }
             </div>
 
             <div className="space-y-2 border-t border-[#3F5781]/35 pt-4 text-xs text-[#DEFFFE]/90">
-              <a
-                href={`tel:${judge.phone.replace(/\s+/g, '')}`}
-                className="font-eyebrow flex items-center gap-2.5 font-semibold tabular-nums transition-colors hover:text-[#00F0FF]"
-              >
-                <Phone className="h-3.5 w-3.5 shrink-0 text-[#44CCFF]" aria-hidden="true" />
-                <span>{judge.phone}</span>
-              </a>
               <a
                 href={`mailto:${judge.email}`}
                 className="font-eyebrow flex items-center gap-2.5 font-semibold transition-colors hover:text-[#00F0FF]"

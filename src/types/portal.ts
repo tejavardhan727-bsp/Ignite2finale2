@@ -109,7 +109,7 @@ export interface OrganisingMember {
   name: string;
   role: string;
   group: 'Faculty' | 'Organising Team';
-  photoSrc: string;
+  photoSrc?: string;
 }
 
 export interface HelpDeskContact {

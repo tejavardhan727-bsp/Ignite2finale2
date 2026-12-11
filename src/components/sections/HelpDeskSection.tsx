@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users } from 'lucide-react';
+import { UserRound, Users } from 'lucide-react';
 import type { OrganisingMember } from '../../types/portal';
 
 interface HelpDeskSectionProps {
@@ -64,12 +64,18 @@ export const HelpDeskSection: React.FC<HelpDeskSectionProps> = ({ organisingTeam
                       className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(0,240,255,0.14),transparent_65%)] opacity-70 transition-opacity duration-300 group-hover:opacity-100"
                       aria-hidden="true"
                     />
-                    <img
-                      src={member.photoSrc}
-                      alt={member.name}
-                      loading="lazy"
-                      className="relative z-10 h-full w-full object-contain object-bottom transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
+                    {member.photoSrc ? (
+                      <img
+                        src={member.photoSrc}
+                        alt={member.name}
+                        loading="lazy"
+                        className="relative z-10 h-full w-full object-contain object-bottom transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="relative z-10 flex h-full w-full items-center justify-center">
+                        <UserRound className="h-16 w-16 text-[#44CCFF]/65" aria-hidden="true" />
+                      </div>
+                    )}
                     <div
                       className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-8 bg-gradient-to-t from-[#000000]/90 to-transparent"
                       aria-hidden="true"

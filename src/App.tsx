@@ -40,6 +40,7 @@ import {
 } from './data/portalData';
 import type {
   EventMetaConfig,
+  OrganisingMember,
   ParticipantTeam,
   SectionId,
 } from './types/portal';
@@ -71,6 +72,8 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
     id: string;
     member_name: string;
     member_role?: string;
+    email?: string;
+    phone?: string;
     linkedin_url?: string;
     display_order?: number;
   }
@@ -78,6 +81,8 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
     id: string;
     team_slug: string;
     team_name: string;
+    registration_id?: string;
+    registration_status?: ParticipantTeam['registrationStatus'];
     college_name?: string;
     track?: string;
     project_title?: string;
@@ -300,43 +305,73 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
 
   // Supabase admin_records is the shared source for all operational modules.
-  const sharedTimeline = useMemo(() => (sharedRecords.__initializedModules?.includes('timeline') ? (sharedRecords.timeline || []) : DEFAULT_TIMELINE), [sharedRecords.timeline, sharedRecords.__initializedModules]);
-  const sharedAnnouncements = useMemo(() => (sharedRecords.__initializedModules?.includes('announcements')
-    ? (sharedRecords.announcements || []).map((item: any) => ({
-        id: item.id, title: item.title, category: item.category,
-        timestamp: item.timestampLabel || item.timestamp || '',
-        priority: item.priority, author: item.author, body: item.body, actionNote: item.actionNote,
-      }))
-    : DEFAULT_ANNOUNCEMENTS), [sharedRecords.announcements, sharedRecords.__initializedModules]);
-  const sharedEventConfig = useMemo(() => ({
-    ...DEFAULT_EVENT_CONFIG,
-    ...(sharedRecords.eventConfig?.[0] || {}),
-  }), [sharedRecords.eventConfig]);
-  const sharedJudges = useMemo(() => (sharedRecords.people || [])
-    .filter((person: any) => person.directoryType === 'Judge')
-    .map((person: any) => ({
-      id: person.id, seatCode: person.code, name: person.name,
-      designation: person.roleTitle, department: person.department, college: person.college,
-      phone: person.phone, email: person.email, linkedin: person.linkedin || '',
-    })), [sharedRecords.people]);
-  const sharedOrganisingTeam = useMemo(() => [
-    ...(sharedRecords.people || [])
-      .filter((person: any) => person.directoryType !== 'Judge')
-      .map((person: any) => ({
-        id: person.id, name: person.name, role: person.roleTitle,
-        group: person.directoryType === 'Volunteer' ? 'Volunteer' : 'Organising Team',
-        category: person.category, department: person.department, college: person.college,
-        phone: person.phone, email: person.email, linkedin: person.linkedin || '',
-        location: person.location, priority: person.priority,
-      })),
-    ...(sharedRecords.helpDesk || []).map((entry: any) => ({
-      id: entry.id, name: entry.title, role: entry.detail || entry.availability || '',
-      group: 'Organising Team', category: 'Event Coordination',
-      department: entry.itemType === 'FAQ' ? 'Frequently Asked Question' : '',
-      college: '', phone: entry.phone || '', email: entry.email || '',
-      linkedin: '', location: entry.location || '', priority: entry.priority,
-    })),
-  ], [sharedRecords.people, sharedRecords.helpDesk]);
+  const sharedTimeline = useMemo(
+    () =>
+      sharedRecords.__initializedModules?.includes('timeline')
+        ? Array.isArray(sharedRecords.timeline)
+          ? sharedRecords.timeline
+          : []
+        : DEFAULT_TIMELINE,
+    [sharedRecords.timeline, sharedRecords.__initializedModules]
+  );
+  const sharedAnnouncements = useMemo(
+    () =>
+      sharedRecords.__initializedModules?.includes('announcements')
+        ? (Array.isArray(sharedRecords.announcements) ? sharedRecords.announcements : []).map((item: any) => ({
+            id: item.id,
+            title: item.title,
+            category: item.category,
+            timestamp: item.timestampLabel || item.timestamp || '',
+            priority: item.priority,
+            author: item.author,
+            body: item.body,
+            actionNote: item.actionNote,
+          }))
+        : DEFAULT_ANNOUNCEMENTS,
+    [sharedRecords.announcements, sharedRecords.__initializedModules]
+  );
+  const sharedEventConfig = useMemo(
+    () => ({
+      ...DEFAULT_EVENT_CONFIG,
+      ...(Array.isArray(sharedRecords.eventConfig) ? sharedRecords.eventConfig[0] || {} : {}),
+    }),
+    [sharedRecords.eventConfig]
+  );
+  const sharedJudges = useMemo(
+    () =>
+      (Array.isArray(sharedRecords.people) ? sharedRecords.people : [])
+        .filter((person: any) => person?.directoryType === 'Judge')
+        .map((person: any) => ({
+          id: person.id,
+          seatCode: person.code,
+          name: person.name,
+          designation: person.roleTitle,
+          department: person.department,
+          college: person.college,
+          phone: person.phone,
+          email: person.email,
+          linkedin: person.linkedin || '',
+        })),
+    [sharedRecords.people]
+  );
+  const sharedOrganisingTeam = useMemo<OrganisingMember[]>(
+    () =>
+      (Array.isArray(sharedRecords.people) ? sharedRecords.people : [])
+        .filter(
+          (person: any) =>
+            person?.directoryType === 'Faculty' || person?.directoryType === 'Organising Team'
+        )
+        .map((person: any) => ({
+          id: String(person.id ?? ''),
+          name: String(person.name ?? ''),
+          role: String(person.roleTitle ?? person.role ?? ''),
+          group: (person.directoryType === 'Faculty' ? 'Faculty' : 'Organising Team') as
+            | 'Faculty'
+            | 'Organising Team',
+          photoSrc: typeof person.photoSrc === 'string' ? person.photoSrc : undefined,
+        })),
+    [sharedRecords.people]
+  );
   const activeTeam: ParticipantTeam | null = useMemo(() => {
     if (portalState.activeProfileKey === 'empty-demo') return null;
     return (
@@ -349,9 +384,10 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
   // Individual finalist URLs use the original Team Details design,
   // selecting their own record. The homepage continues to use SAMPLE_TEAMS.
   const finalistProfileTeam = useMemo(
-    () => initialTeamSlug
-      ? finalistTeams.find((team) => team.profileKey === initialTeamSlug) ?? null
-      : null,
+    () =>
+      initialTeamSlug
+        ? finalistTeams.find((team) => team.profileKey === initialTeamSlug) ?? null
+        : null,
     [finalistTeams, initialTeamSlug]
   );
   const displayedTeam = isIndividualProfile ? finalistProfileTeam : activeTeam;
@@ -359,11 +395,16 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
   const coupons = useMemo(() => {
     if (!displayedTeam) return [];
     if (sharedRecords.__initializedModules?.includes('foodCoupons')) {
-      return sharedRecords.foodCoupons
-        .filter((coupon: any) =>
-          coupon.teamId?.toLowerCase() === displayedTeam.teamId.toLowerCase() ||
-          coupon.teamId?.toLowerCase() === displayedTeam.registrationId.toLowerCase() ||
-          coupon.teamName?.toLowerCase() === displayedTeam.teamName.toLowerCase()
+      const couponRows = Array.isArray(sharedRecords.foodCoupons) ? sharedRecords.foodCoupons : [];
+      const teamIdLower = (displayedTeam.teamId ?? '').toLowerCase();
+      const regIdLower = (displayedTeam.registrationId ?? '').toLowerCase();
+      const teamNameLower = (displayedTeam.teamName ?? '').toLowerCase();
+      return couponRows
+        .filter(
+          (coupon: any) =>
+            (teamIdLower && coupon?.teamId?.toLowerCase() === teamIdLower) ||
+            (regIdLower && coupon?.teamId?.toLowerCase() === regIdLower) ||
+            (teamNameLower && coupon?.teamName?.toLowerCase() === teamNameLower)
         )
         .map((coupon: any) => ({
           ...coupon,
@@ -382,27 +423,42 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
   const sharedPitchingSlots = useMemo(() => {
     if (!displayedTeam) return [];
-    const rows = sharedRecords.pitchingSlots || [];
-    return rows.filter((slot: any) =>
-      slot.teamId?.toLowerCase() === displayedTeam.teamId.toLowerCase() ||
-      slot.teamId?.toLowerCase() === displayedTeam.registrationId.toLowerCase() ||
-      slot.teamLabel?.toLowerCase() === displayedTeam.teamName.toLowerCase()
+    const rows = Array.isArray(sharedRecords.pitchingSlots) ? sharedRecords.pitchingSlots : [];
+    const teamIdLower = (displayedTeam.teamId ?? '').toLowerCase();
+    const regIdLower = (displayedTeam.registrationId ?? '').toLowerCase();
+    const teamNameLower = (displayedTeam.teamName ?? '').toLowerCase();
+    return rows.filter(
+      (slot: any) =>
+        (teamIdLower && slot?.teamId?.toLowerCase() === teamIdLower) ||
+        (regIdLower && slot?.teamId?.toLowerCase() === regIdLower) ||
+        (teamNameLower && slot?.teamLabel?.toLowerCase() === teamNameLower)
     );
   }, [displayedTeam, sharedRecords.pitchingSlots]);
 
   const assignedVolunteer = useMemo(() => {
     if (!displayedTeam) return null;
-    const people = sharedRecords.people || [];
-    const found = people.find((person: any) =>
-      person.directoryType === 'Volunteer' &&
-      (person.id === displayedTeam.assignedVolunteerId || person.code === displayedTeam.assignedVolunteerId)
+    const people = Array.isArray(sharedRecords.people) ? sharedRecords.people : [];
+    const found = people.find(
+      (person: any) =>
+        person?.directoryType === 'Volunteer' &&
+        (person.id === displayedTeam.assignedVolunteerId ||
+          person.code === displayedTeam.assignedVolunteerId)
     );
-    if (found) return {
-      id: found.id, volunteerId: found.code, name: found.name,
-      assignedTeamId: found.assignedTeamId, assignedTeamName: found.assignedTeamName,
-      college: found.college, department: found.department, contactPhone: found.phone,
-      contactEmail: found.email, linkedin: found.linkedin || '', stationLocation: found.location,
-    };
+    if (found) {
+      return {
+        id: found.id,
+        volunteerId: found.code,
+        name: found.name,
+        assignedTeamId: found.assignedTeamId,
+        assignedTeamName: found.assignedTeamName,
+        college: found.college,
+        department: found.department,
+        contactPhone: found.phone,
+        contactEmail: found.email,
+        linkedin: found.linkedin || '',
+        stationLocation: found.location,
+      };
+    }
     return VOLUNTEERS_BY_ID[displayedTeam.assignedVolunteerId] ?? null;
   }, [displayedTeam, sharedRecords.people]);
 
@@ -540,14 +596,33 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         {openSectionId === 'pitching-slots' && (
           <PitchingSlotsSection
             team={activeTeam}
-            slots={sharedRecords.__initializedModules?.includes('pitchingSlots') ? sharedPitchingSlots : buildPitchingQueueForTeam(displayedTeam)}
+            slots={
+              sharedRecords.__initializedModules?.includes('pitchingSlots')
+                ? sharedPitchingSlots
+                : displayedTeam
+                  ? buildPitchingQueueForTeam(displayedTeam)
+                  : []
+            }
           />
         )}
         {openSectionId === 'judges-panel' && (
-          <JudgesPanelSection judges={sharedRecords.__initializedModules?.includes('people') ? sharedJudges : JUDGES_PANEL} />
+          <JudgesPanelSection
+            judges={
+              sharedRecords.__initializedModules?.includes('people') && sharedJudges.length > 0
+                ? sharedJudges
+                : JUDGES_PANEL
+            }
+          />
         )}
         {openSectionId === 'help-desk' && (
-          <HelpDeskSection organisingTeam={sharedRecords.__initializedModules?.includes('people') || sharedRecords.__initializedModules?.includes('helpDesk') ? sharedOrganisingTeam : ORGANISING_TEAM} />
+          <HelpDeskSection
+            organisingTeam={
+              sharedRecords.__initializedModules?.includes('people') &&
+              sharedOrganisingTeam.length > 0
+                ? sharedOrganisingTeam
+                : ORGANISING_TEAM
+            }
+          />
         )}
         {openSectionId === 'assigned-volunteers' && (
           <AssignedVolunteersSection

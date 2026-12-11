@@ -145,6 +145,7 @@ export interface VolunteerProfile {
   linkedin: string;
   stationLocation: string;
   roleTitle?: string;
+  shiftWindow?: string;
   photoSrc?: string;
 }
 

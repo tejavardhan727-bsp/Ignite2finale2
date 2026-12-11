@@ -96,7 +96,7 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
       college: row.college_name || '',
       department: row.track || '',
       track: row.track || '',
-      registrationStatus: 'Confirmed Finalist' as const,
+      registrationStatus: row.registration_status || 'Confirmed Finalist',
       projectTitle: row.project_title || row.problem_statement || 'Project details',
       projectAbstract: projectParts.join('\n\n'),
       members,
@@ -296,15 +296,24 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
       designation: person.roleTitle, department: person.department, college: person.college,
       phone: person.phone, email: person.email, linkedin: person.linkedin || '',
     })), [sharedRecords.people]);
-  const sharedOrganisingTeam = useMemo(() => (sharedRecords.people || [])
-    .filter((person: any) => person.directoryType !== 'Judge')
-    .map((person: any) => ({
-      id: person.id, name: person.name, role: person.roleTitle,
-      group: person.directoryType === 'Volunteer' ? 'Volunteer' : 'Organising Team',
-      category: person.category, department: person.department, college: person.college,
-      phone: person.phone, email: person.email, linkedin: person.linkedin || '',
-      location: person.location, priority: person.priority,
-    })), [sharedRecords.people]);
+  const sharedOrganisingTeam = useMemo(() => [
+    ...(sharedRecords.people || [])
+      .filter((person: any) => person.directoryType !== 'Judge')
+      .map((person: any) => ({
+        id: person.id, name: person.name, role: person.roleTitle,
+        group: person.directoryType === 'Volunteer' ? 'Volunteer' : 'Organising Team',
+        category: person.category, department: person.department, college: person.college,
+        phone: person.phone, email: person.email, linkedin: person.linkedin || '',
+        location: person.location, priority: person.priority,
+      })),
+    ...(sharedRecords.helpDesk || []).map((entry: any) => ({
+      id: entry.id, name: entry.title, role: entry.detail || entry.availability || '',
+      group: 'Organising Team', category: 'Event Coordination',
+      department: entry.itemType === 'FAQ' ? 'Frequently Asked Question' : '',
+      college: '', phone: entry.phone || '', email: entry.email || '',
+      linkedin: '', location: entry.location || '', priority: entry.priority,
+    })),
+  ], [sharedRecords.people, sharedRecords.helpDesk]);
   const activeTeam: ParticipantTeam | null = useMemo(() => {
     if (portalState.activeProfileKey === 'empty-demo') return null;
     return (

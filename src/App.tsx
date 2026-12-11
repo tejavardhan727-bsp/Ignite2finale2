@@ -443,17 +443,49 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
   const assignedVolunteers = useMemo(() => {
     if (!displayedTeam) return [];
     const track = String(displayedTeam.track || '');
-    const key = /\biot\b|internet of things/i.test(track) ? 'iot' : /sustainab|green|environment/i.test(track) ? 'sustainable' : /\bai\b|artificial intelligence|machine learning/i.test(track) ? 'ai' : '';
-    const byTrack: Record<string, Array<{name:string; phone:string; linkedin:string; role:string}>> = {
-      ai: [{name:'Harshit',phone:'99338 06575',linkedin:'https://www.linkedin.com/in/p-harshit-rao-21b85138a?utm_source=share_via&utm_content=profile&utm_medium=member_android',role:'AI Track Volunteer'},{name:'Amulya',phone:'+91 84319 27656',linkedin:'https://www.linkedin.com/in/amulya-udayshankar-84bbaa385?utm_source=share_via&utm_content=profile&utm_medium=member_android',role:'AI Track Volunteer'}],
-      iot: [{name:'Teja',phone:'8919002238',linkedin:'https://www.linkedin.com/in/teja-vardhan-53ba7a38a?utm_source=share_via&utm_content=profile&utm_medium=member_android',role:'IoT Track Volunteer'},{name:'Deeksha',phone:'+91 86606 23169',linkedin:'https://www.linkedin.com/in/deekshitha-g-284658384?utm_source=share_via&utm_content=profile&utm_medium=member_android',role:'Documentation Lead · IoT Track'}],
-      sustainable: [{name:'Monisha',phone:'+91 78926 71766',linkedin:'',role:'Sustainable Track Volunteer'},{name:'Parinitha',phone:'+91 89043 97980',linkedin:'https://www.linkedin.com/in/parinitha-m-10817b386',role:'Sustainable Track Volunteer'}],
-    };
+    const trackKey = (value: string) =>
+      /\\biot\\b|internet of things|robotics|automation/i.test(value)
+        ? 'iot'
+        : /sustainab|green|environment/i.test(value)
+          ? 'sustainable'
+          : /\\bai\\b|artificial intelligence|machine learning|agentic/i.test(value)
+            ? 'ai'
+            : '';
+    const currentTrackKey = trackKey(track);
+    const teamKeys = [
+      displayedTeam.teamId,
+      displayedTeam.registrationId,
+      displayedTeam.teamName,
+    ].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean);
     const people = Array.isArray(sharedRecords.people) ? sharedRecords.people : [];
-    return (byTrack[key] || []).map((person, index) => {
-      const saved = people.find((item: any) => item?.directoryType === 'Volunteer' && String(item.name || '').trim().toLowerCase() === person.name.toLowerCase());
-      return { id: saved?.id || `track-${key}-${index+1}`, volunteerId: saved?.code || '', name: saved?.name || person.name, assignedTeamId: '', assignedTeamName: '', college: saved?.college || '', department: saved?.department || '', contactPhone: saved?.phone || person.phone, contactEmail: saved?.email || '', linkedin: saved?.linkedin || person.linkedin, stationLocation: saved?.location || `${track} Track`, roleTitle: saved?.roleTitle || person.role };
-    });
+
+    return people
+      .filter((person: any) => {
+        if (person?.directoryType !== 'Volunteer') return false;
+        const assignedId = String(person.assignedTeamId || '').trim().toLowerCase();
+        const assignedName = String(person.assignedTeamName || '').trim().toLowerCase();
+        const hasAssignment = Boolean(assignedId || assignedName);
+        const assignedHere = teamKeys.some((key) => key === assignedId || key === assignedName);
+        if (hasAssignment && !assignedHere) return false;
+        const volunteerTrackKey = trackKey(String(person.category || person.roleTitle || ''));
+        return assignedHere || (Boolean(currentTrackKey) && volunteerTrackKey === currentTrackKey);
+      })
+      .sort((a: any, b: any) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)) || String(a.name || '').localeCompare(String(b.name || '')))
+      .map((person: any) => ({
+        id: String(person.id || person.code || person.name || 'volunteer'),
+        volunteerId: String(person.code || ''),
+        name: String(person.name || ''),
+        assignedTeamId: String(person.assignedTeamId || ''),
+        assignedTeamName: String(person.assignedTeamName || ''),
+        college: String(person.college || ''),
+        department: String(person.department || ''),
+        contactPhone: String(person.phone || ''),
+        contactEmail: String(person.email || ''),
+        linkedin: String(person.linkedin || ''),
+        stationLocation: String(person.location || ''),
+        roleTitle: String(person.roleTitle || person.category || 'Track Volunteer'),
+        shiftWindow: String(person.shiftWindow || ''),
+      }));
   }, [displayedTeam, sharedRecords.people]);
 
 

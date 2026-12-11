@@ -50,7 +50,7 @@ const STORAGE_KEY = 'ignite_2_portal_state_v3';
 const SUPABASE_URL = 'https://iwyvxvnazpabhixogcks.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_7gwQdjQA-kiqJctUj0ZuhQ_uw-q9do8';
 
-async function fetchFinalistTeams() {
+async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
   const query = new URLSearchParams({ select: '*,finalist_members(*)', order: 'display_order.asc,team_name.asc' });
   const response = await fetch(SUPABASE_URL + '/rest/v1/finalist_teams?' + query.toString(), {
     headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
@@ -66,7 +66,7 @@ async function fetchFinalistTeams() {
     return {
       profileKey: row.team_slug, profileLabel: row.team_name, teamId: row.id, registrationId: '',
       teamName: row.team_name, college: row.college_name || '', department: '', track: row.track,
-      registrationStatus: 'Confirmed Finalist', projectTitle: row.project_title || 'Project details',
+      registrationStatus: 'Confirmed Finalist' as const, projectTitle: row.project_title || 'Project details',
       projectAbstract: projectParts.join('\n\n'), members, assignedPitchSlotId: '', assignedVolunteerId: '',
     };
   });
@@ -168,8 +168,8 @@ function loadInitialState(): PersistedPortalState {
   };
 }
 
-function PortalApp({ initialTeamSlug }) {
-  const [finalistTeams, setFinalistTeams] = useState([]);
+function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
+  const [finalistTeams, setFinalistTeams] = useState<ParticipantTeam[]>([]);
   const [portalState, setPortalState] = useState(() => { const initial = loadInitialState(); return initialTeamSlug ? { ...initial, activeProfileKey: initialTeamSlug, teams: [] } : initial; });
   const [showIntro, setShowIntro] = useState<boolean>(!initialTeamSlug);
   const [introReplayMode, setIntroReplayMode] = useState<boolean>(false);

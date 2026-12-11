@@ -152,41 +152,20 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
                 </span>
               </div>
 
-              <div className="space-y-2 text-xs text-[#DEFFFE]/90">
-                {member.email && (
-                  <a
-                    href={`mailto:${member.email}`}
-                    className="font-eyebrow flex items-center gap-2.5 font-semibold transition-colors hover:text-[#44CCFF]"
-                  >
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" aria-hidden="true" />
-                    <span className="truncate">{member.email}</span>
-                  </a>
-                )}
-
-                {member.phone && (
-                  <a
-                    href={`tel:${member.phone.replace(/[^+\d]/g, '')}`}
-                    className="font-eyebrow inline-flex items-center gap-2.5 font-semibold transition-colors hover:text-[#44CCFF]"
-                  >
-                    <Phone className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" aria-hidden="true" />
-                    <span className="truncate">{member.phone}</span>
-                  </a>
-                )}
-
-                {member.linkedin && /^https?:\/\//i.test(member.linkedin) && (
-                  <a
-                    href={member.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-eyebrow inline-flex items-center gap-2.5 font-semibold text-[#44CCFF] transition-colors hover:text-[#00F0FF]"
-                  >
-                    <Linkedin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{formatLinkedinHandle(member.linkedin)}</span>
-                    <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-            </article>
+              <dl className="grid min-w-0 grid-cols-1 gap-3 text-xs text-[#DEFFFE]/90">
+                <div className="grid min-w-0 grid-cols-[82px_minmax(0,1fr)] items-start gap-2">
+                  <dt className="font-eyebrow text-[#44CCFF]">Email</dt>
+                  <dd className="min-w-0 break-all">{member.email ? <a href={`mailto:${member.email}`} className="font-semibold hover:text-[#44CCFF]">{member.email}</a> : <span className="text-[#DEFFFE]/55">Not mentioned</span>}</dd>
+                </div>
+                <div className="grid min-w-0 grid-cols-[82px_minmax(0,1fr)] items-start gap-2">
+                  <dt className="font-eyebrow text-[#44CCFF]">Mobile</dt>
+                  <dd className="min-w-0 break-words">{member.phone ? <a href={`tel:${member.phone.replace(/[^+\d]/g, '')}`} className="font-semibold hover:text-[#44CCFF]">{member.phone}</a> : <span className="text-[#DEFFFE]/55">Not mentioned</span>}</dd>
+                </div>
+                <div className="grid min-w-0 grid-cols-[82px_minmax(0,1fr)] items-start gap-2">
+                  <dt className="font-eyebrow text-[#44CCFF]">LinkedIn</dt>
+                  <dd className="min-w-0 break-all">{member.linkedin && /^https?:\/\//i.test(member.linkedin) ? <a href={member.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-start gap-1.5 font-semibold text-[#44CCFF] hover:text-[#00F0FF]"><span className="break-all">{formatLinkedinHandle(member.linkedin)}</span><ExternalLink className="mt-0.5 h-3 w-3 shrink-0 opacity-75" aria-hidden="true" /></a> : <span className="text-[#DEFFFE]/55">Not mentioned</span>}</dd>
+                </div>
+              </dl>            </article>
           ))}
         </div>
       </div>

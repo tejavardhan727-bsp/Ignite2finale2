@@ -203,24 +203,16 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                               </span>
                             </div>
 
-                            <a
+                            {member.linkedin && <a
                               href={member.linkedin}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="font-eyebrow inline-flex items-center gap-2.5 text-xs font-semibold text-[#44CCFF] transition-colors hover:text-[#00F0FF]"
                             >
-                              <Linkedin
-                                className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]"
-                                aria-hidden="true"
-                              />
-                              <span className="truncate">
-                                {formatLinkedinHandle(member.linkedin)}
-                              </span>
-                              <ExternalLink
-                                className="h-3 w-3 shrink-0 opacity-75"
-                                aria-hidden="true"
-                              />
-                            </a>
+                              <Linkedin className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" aria-hidden="true" />
+                              <span className="truncate">{formatLinkedinHandle(member.linkedin)}</span>
+                              <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+                            </a>}
                           </article>
                         ))}
                       </div>

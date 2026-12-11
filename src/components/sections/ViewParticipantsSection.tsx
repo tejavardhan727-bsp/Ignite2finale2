@@ -203,7 +203,7 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                               </span>
                             </div>
 
-                            {member.linkedin && <a
+                            {member.linkedin && /^https?:\/\//i.test(member.linkedin) ? <a
                               href={member.linkedin}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -212,7 +212,7 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                               <Linkedin className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" aria-hidden="true" />
                               <span className="truncate">{formatLinkedinHandle(member.linkedin)}</span>
                               <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
-                            </a>}
+                            </a> : <span className="font-eyebrow text-xs text-[#DEFFFE]/55">LinkedIn: Not mentioned</span>}
                           </article>
                         ))}
                       </div>

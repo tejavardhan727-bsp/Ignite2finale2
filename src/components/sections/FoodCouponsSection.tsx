@@ -1,11 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Download, QrCode } from 'lucide-react';
-import type { FoodCoupon, ParticipantTeam } from '../../types/portal';
+import type { FoodCoupon, ParticipantLunchCoupon, ParticipantTeam } from '../../types/portal';
 import { downloadDoomFoodCouponPng, generateCouponQrMatrix } from '../../utils/qrGenerator';
 
 interface FoodCouponsSectionProps {
   team: ParticipantTeam | null;
   coupons: FoodCoupon[];
+  participantCoupons?: ParticipantLunchCoupon[];
+  couponsLoading?: boolean;
+  couponError?: string;
 }
 
 const CouponQrSvg: React.FC<{ payload: string; label: string }> = ({ payload, label }) => {
@@ -43,6 +46,9 @@ const CouponQrSvg: React.FC<{ payload: string; label: string }> = ({ payload, la
 export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
   team,
   coupons,
+  participantCoupons,
+  couponsLoading = false,
+  couponError = '',
 }) => {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -62,6 +68,45 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
       setDownloadingId(null);
     }
   };
+
+  if (participantCoupons !== undefined) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/85 p-5 backdrop-blur-[2px] sm:p-6">
+          <div className="font-eyebrow text-xs font-bold tracking-[0.18em] text-[#00F0FF] uppercase">IGNITE 2.0 · Individual Lunch Pass</div>
+          <h3 className="mt-2 font-heading text-2xl font-semibold text-white uppercase">Your team's lunch coupons</h3>
+          <p className="mt-2 font-sans text-sm leading-relaxed text-[#DEFFFE]/75">Each registered participant has a separate one-time QR coupon. Show only your own QR code at the lunch counter.</p>
+        </div>
+        {couponsLoading && (
+          <div className="rounded-xl border border-[#3F5781]/50 bg-[#000000]/85 p-8 text-center text-[#DEFFFE]">Loading individual lunch coupons…</div>
+        )}
+        {couponError && (
+          <div role="alert" className="rounded-xl border border-red-500/50 bg-red-950/70 p-4 text-sm text-red-100">{couponError}</div>
+        )}
+        {!couponsLoading && !couponError && participantCoupons.length === 0 && (
+          <div className="rounded-xl border border-[#3F5781]/50 bg-[#000000]/85 p-8 text-center text-[#DEFFFE]">No lunch coupons are assigned to this team yet.</div>
+        )}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {participantCoupons.map((coupon) => (
+            <article key={coupon.id} className="flex flex-col items-center gap-4 rounded-xl border border-[#D8A74A]/65 bg-[#07120E]/95 p-5 text-center shadow-[0_14px_36px_rgba(0,0,0,0.35)] sm:flex-row sm:text-left">
+              <div className="min-w-0 flex-1">
+                <div className="font-eyebrow text-[10px] font-bold tracking-[0.2em] text-[#D8A74A] uppercase">IGNITE 2.0 · LUNCH COUPON</div>
+                <h4 className="mt-2 break-words font-heading text-xl font-semibold text-white uppercase">{coupon.participantName}</h4>
+                <p className="mt-1 text-xs text-[#DEFFFE]/65">{coupon.teamName}</p>
+                <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${coupon.status === 'active' ? 'bg-emerald-500/15 text-emerald-300' : coupon.status === 'redeemed' ? 'bg-slate-500/20 text-slate-300' : 'bg-red-500/15 text-red-300'}`}>
+                  {coupon.status === 'active' ? 'Not Redeemed' : coupon.status === 'redeemed' ? 'Redeemed' : 'Cancelled'}
+                </span>
+                {coupon.redeemedAt && <p className="mt-2 text-[11px] text-[#DEFFFE]/60">Redeemed {new Date(coupon.redeemedAt).toLocaleString()}</p>}
+              </div>
+              <div className="shrink-0 rounded-lg bg-white p-2">
+                <img src={coupon.qrDataUrl} alt={`Lunch QR for ${coupon.participantName}`} className="h-36 w-36" />
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (!team || coupons.length === 0) {
     return (

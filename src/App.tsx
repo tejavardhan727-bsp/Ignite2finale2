@@ -191,10 +191,12 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
   const isIndividualProfile = Boolean(initialTeamSlug);
   const [finalistTeams, setFinalistTeams] = useState<ParticipantTeam[]>([]);
   const [portalState, setPortalState] = useState<PersistedPortalState>(loadInitialState);
-  const [showIntro, setShowIntro] = useState<boolean>(!isIndividualProfile);
+  // Every route loads the complete original website experience.
+  // The finalist slug only changes the data shown inside Team Details.
+  const [showIntro, setShowIntro] = useState<boolean>(true);
   const [introReplayMode, setIntroReplayMode] = useState<boolean>(false);
-  const [entered, setEntered] = useState<boolean>(isIndividualProfile);
-  const [exploringIndex, setExploringIndex] = useState<number | null>(isIndividualProfile ? 0 : null);
+  const [entered, setEntered] = useState<boolean>(false);
+  const [exploringIndex, setExploringIndex] = useState<number | null>(null);
   const [activeTunnelIndex, setActiveTunnelIndex] = useState<number>(0);
   const [isAtTunnelEntry, setIsAtTunnelEntry] = useState<boolean>(true);
   const [showTunnelReplay, setShowTunnelReplay] = useState<boolean>(true);

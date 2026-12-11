@@ -38,6 +38,7 @@ import {
   SAMPLE_TEAMS,
   VOLUNTEERS_BY_ID,
 } from './data/portalData';
+import { FINALIST_CONTACTS } from './data/finalistContacts';
 import type {
   EventMetaConfig,
   ParticipantTeam,
@@ -59,15 +60,19 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
   return rows.map((row) => {
     const members = [...(row.finalist_members || [])]
       .sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999))
-      .map((member) => ({
+      .map((member) => {
+        const contacts = FINALIST_CONTACTS[row.team_slug] || {};
+        const contact = Object.entries(contacts).find(([name]) => name.toLowerCase() === member.member_name.toLowerCase())?.[1];
+        return {
         id: member.id,
         name: member.member_name,
         department: '',
-        email: '',
-        phone: '',
+        email: contact?.email || '',
+        phone: contact?.phone || '',
         linkedin: member.linkedin_url || '',
         isLeader: /lead/i.test(member.member_role || ''),
-      }));
+      };
+      });
     const projectParts = [
       row.project_summary,
       row.proposed_solution ? 'Proposed solution: ' + row.proposed_solution : '',

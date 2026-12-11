@@ -384,13 +384,17 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
   // Individual finalist URLs use the original Team Details design,
   // selecting their own record. The homepage continues to use SAMPLE_TEAMS.
-  const finalistProfileTeam = useMemo(
-    () =>
-      initialTeamSlug
-        ? finalistTeams.find((team) => team.profileKey === initialTeamSlug) ?? null
-        : null,
-    [finalistTeams, initialTeamSlug]
-  );
+  const finalistProfileTeam = useMemo(() => {
+    if (!initialTeamSlug) return null;
+    const normalizeRouteKey = (value: string) =>
+      decodeURIComponent(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const requestedKey = normalizeRouteKey(initialTeamSlug);
+    return finalistTeams.find((team) =>
+      [team.profileKey, team.teamName, team.teamId, team.registrationId]
+        .filter(Boolean)
+        .some((value) => normalizeRouteKey(String(value)) === requestedKey)
+    ) ?? null;
+  }, [finalistTeams, initialTeamSlug]);
   const displayedTeam = isIndividualProfile ? finalistProfileTeam : activeTeam;
 
   const coupons = useMemo(() => {

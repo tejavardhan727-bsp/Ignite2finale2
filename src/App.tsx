@@ -36,7 +36,6 @@ import {
   JUDGES_PANEL,
   ORGANISING_TEAM,
   SAMPLE_TEAMS,
-  VOLUNTEERS_BY_ID,
 } from './data/portalData';
 import type {
   EventMetaConfig,
@@ -447,7 +446,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
     const people = Array.isArray(sharedRecords.people) ? sharedRecords.people : [];
     return (byTrack[key] || []).map((person, index) => {
       const saved = people.find((item: any) => item?.directoryType === 'Volunteer' && String(item.name || '').trim().toLowerCase() === person.name.toLowerCase());
-      return { id: saved?.id || `track-${key}-${index+1}`, volunteerId: saved?.code || '', name: saved?.name || person.name, assignedTeamId: '', assignedTeamName: '', college: saved?.college || '', department: saved?.department || '', contactPhone: saved?.phone || person.phone, contactEmail: saved?.email || '', linkedin: saved?.linkedin || person.linkedin, stationLocation: saved?.location || `${track} Track`, role: saved?.roleTitle || person.role };
+      return { id: saved?.id || `track-${key}-${index+1}`, volunteerId: saved?.code || '', name: saved?.name || person.name, assignedTeamId: '', assignedTeamName: '', college: saved?.college || '', department: saved?.department || '', contactPhone: saved?.phone || person.phone, contactEmail: saved?.email || '', linkedin: saved?.linkedin || person.linkedin, stationLocation: saved?.location || `${track} Track`, roleTitle: saved?.roleTitle || person.role };
     });
   }, [displayedTeam, sharedRecords.people]);
 

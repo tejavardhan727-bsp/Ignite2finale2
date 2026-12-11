@@ -387,7 +387,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
   const finalistProfileTeam = useMemo(() => {
     if (!initialTeamSlug) return null;
     const normalizeRouteKey = (value: string) =>
-      decodeURIComponent(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const requestedKey = normalizeRouteKey(initialTeamSlug);
     return finalistTeams.find((team) =>
       [team.profileKey, team.teamName, team.teamId, team.registrationId]

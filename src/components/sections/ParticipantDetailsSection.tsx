@@ -3,6 +3,7 @@ import {
   ExternalLink,
   Linkedin,
   Mail,
+  Phone,
   SlidersHorizontal,
 } from 'lucide-react';
 import type { ParticipantTeam } from '../../types/portal';
@@ -152,24 +153,38 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
               </div>
 
               <div className="space-y-2 text-xs text-[#DEFFFE]/90">
-                <a
-                  href={`mailto:${member.email}`}
-                  className="font-eyebrow flex items-center gap-2.5 font-semibold transition-colors hover:text-[#44CCFF]"
-                >
-                  <Mail className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" aria-hidden="true" />
-                  <span className="truncate">{member.email}</span>
-                </a>
+                {member.email && (
+                  <a
+                    href={`mailto:${member.email}`}
+                    className="font-eyebrow flex items-center gap-2.5 font-semibold transition-colors hover:text-[#44CCFF]"
+                  >
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" aria-hidden="true" />
+                    <span className="truncate">{member.email}</span>
+                  </a>
+                )}
 
-                <a
-                  href={member.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-eyebrow inline-flex items-center gap-2.5 font-semibold text-[#44CCFF] transition-colors hover:text-[#00F0FF]"
-                >
-                  <Linkedin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{formatLinkedinHandle(member.linkedin)}</span>
-                  <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
-                </a>
+                {member.phone && (
+                  <a
+                    href={`tel:${member.phone.replace(/[^+\d]/g, '')}`}
+                    className="font-eyebrow inline-flex items-center gap-2.5 font-semibold transition-colors hover:text-[#44CCFF]"
+                  >
+                    <Phone className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" aria-hidden="true" />
+                    <span className="truncate">{member.phone}</span>
+                  </a>
+                )}
+
+                {member.linkedin && /^https?:\/\//i.test(member.linkedin) && (
+                  <a
+                    href={member.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-eyebrow inline-flex items-center gap-2.5 font-semibold text-[#44CCFF] transition-colors hover:text-[#00F0FF]"
+                  >
+                    <Linkedin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{formatLinkedinHandle(member.linkedin)}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </article>
           ))}

@@ -143,6 +143,7 @@ export interface VolunteerProfile {
   contactEmail: string;
   linkedin: string;
   stationLocation: string;
+  roleTitle?: string;
   photoSrc?: string;
 }
 

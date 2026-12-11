@@ -148,6 +148,14 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                     </p>
                   </div>
 
+                  <a
+                    href={`/finalists/${encodeURIComponent(team.profileKey)}`}
+                    onClick={(event) => event.stopPropagation()}
+                    className="hidden rounded-lg border border-[#00F0FF]/60 px-3 py-2 font-eyebrow text-[10px] font-bold tracking-wider text-[#DEFFFE] uppercase transition-colors hover:border-[#00F0FF] hover:bg-[#00F0FF]/10 sm:inline-flex sm:items-center sm:gap-1.5"
+                    aria-label={`Open full profile page for ${team.teamName}`}
+                  >
+                    Open Profile <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
                   <div className="flex shrink-0 items-center gap-2.5">
                     <span className="font-eyebrow hidden text-[11px] font-bold tracking-[0.14em] text-[#44CCFF] uppercase sm:inline">
                       {isOpen ? 'Hide Members' : 'View Members'}

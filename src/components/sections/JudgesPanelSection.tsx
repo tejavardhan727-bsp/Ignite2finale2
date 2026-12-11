@@ -22,7 +22,7 @@ export const JudgesPanelSection: React.FC<JudgesPanelSectionProps> = ({ judges }
           className="flex flex-col justify-between rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/86 p-6 shadow-[0_14px_38px_rgba(26,127,191,0.16)] backdrop-blur-[2px] transition-colors hover:border-[#00F0FF]"
         >
           <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-[#3F5781]/40 pb-3.5">
+            <div className="flex items-center justify-between border-b border-[#3F5781]/35 pb-3.5">
               <span className="font-eyebrow text-xs font-bold tracking-[0.16em] text-[#00F0FF] uppercase">
                 {judge.seatCode}
               </span>
@@ -58,9 +58,9 @@ export const JudgesPanelSection: React.FC<JudgesPanelSectionProps> = ({ judges }
             <div className="space-y-2 border-t border-[#3F5781]/35 pt-4 text-xs text-[#DEFFFE]/90">
               <a
                 href={`mailto:${judge.email}`}
-                className="font-eyebrow flex items-center gap-2.5 font-semibold transition-colors hover:text-[#00F0FF]"
+                className="font-eyebrow flex items-center gap-2.5 font-semibold transition-colors hover:text-[#44CCFF]"
               >
-                <Mail className="h-3.5 w-3.5 shrink-0 text-[#44CCFF]" aria-hidden="true" />
+                <Mail className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" aria-hidden="true" />
                 <span className="truncate">{judge.email}</span>
               </a>
               <a

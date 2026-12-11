@@ -78,11 +78,11 @@ export const SectionOverlay: React.FC<SectionOverlayProps> = ({
           aria-label={activeSection.title}
           className="fixed inset-0 z-50 flex flex-col bg-[#000000] text-[#DEFFFE]"
         >
-          {/* Thunder Blue Two-Layer Core J.A.R.V.I.S. Atom Background with Scroll Lightning */}
+          {/* Thunder Blue Two-Layer Core J.A.R.V.I.S. Atom Background with Wavy Lightning */}
           <JarvisAtomBackground scrollContainerRef={scrollContainerRef} />
 
           {/* Clean Section Top Bar (No dashboard switching; must press X to return to tunnel) */}
-          <div className="relative z-10 shrink-0 border-b border-[#1A7FBF]/45 bg-[#000000]/90 backdrop-blur-sm">
+          <div className="relative z-10 shrink-0 border-b border-[#3F5781]/45 bg-[#000000]/90 backdrop-blur-sm">
             <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
               <h2 className="truncate font-display text-2xl tracking-[0.06em] text-[#FFFFFF] uppercase [text-shadow:0_0_18px_rgba(0,240,255,0.45)] sm:text-3xl">
                 {activeSection.title}
@@ -93,7 +93,7 @@ export const SectionOverlay: React.FC<SectionOverlayProps> = ({
                 onClick={onClose}
                 aria-label="Back to Tunnel"
                 title="Back to Tunnel"
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#44CCFF]/55 bg-[#1A7FBF]/20 text-[#DEFFFE] transition-colors hover:border-[#00F0FF] hover:bg-[#00F0FF] hover:text-[#000000]"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#00F0FF]/55 bg-[#1A7FBF]/20 text-[#DEFFFE] transition-colors hover:border-[#FFFFFF] hover:bg-[#00F0FF] hover:text-[#000000]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -113,9 +113,9 @@ export const SectionOverlay: React.FC<SectionOverlayProps> = ({
                 {children}
 
                 {/* Official Organisers Footer */}
-                <footer className="mt-14 border-t border-[#3F5781]/40 pt-8 pb-2">
+                <footer className="mt-14 border-t border-[#3F5781]/45 pt-8 pb-2">
                   <div className="flex flex-col items-center gap-5 sm:gap-6">
-                    <p className="font-eyebrow text-xs font-bold tracking-[0.2em] text-[#44CCFF] uppercase sm:text-[13px]">
+                    <p className="font-eyebrow text-xs font-bold tracking-[0.2em] text-[#00F0FF] uppercase sm:text-[13px]">
                       ORGANISED &amp; SUPPORTED BY
                     </p>
 

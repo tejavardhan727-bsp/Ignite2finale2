@@ -557,15 +557,15 @@ function createArchitecturalTunnelMesh() {
       varying float vDepth;
       varying float vWaveCrest;
 
-      // Realistic Neon Corridor Palette (Midnight Obsidian + Electric Magenta + Vivid Cyan)
-      const vec3 C_ABYSS         = vec3(0.014, 0.014, 0.042); // #04040B Deep midnight void
-      const vec3 C_DARK_STEEL    = vec3(0.038, 0.042, 0.115); // #0A0B1D Dark metallic bay
-      const vec3 C_INDIGO_BOUNCE = vec3(0.145, 0.055, 0.310); // #250E4F Royal violet ambient bounce
-      const vec3 C_DEEP_BLUE     = vec3(0.035, 0.135, 0.360); // #09225C Deep electric blue bounce
-      const vec3 C_MAGENTA       = vec3(0.840, 0.165, 1.000); // #D62AFF Electric magenta neon
-      const vec3 C_MAGENTA_HOT   = vec3(1.000, 0.780, 1.000); // #FFC7FF Hot tube filament core
-      const vec3 C_CYAN          = vec3(0.080, 0.760, 1.000); // #14C2FF Vivid neon cyan
-      const vec3 C_CYAN_HOT      = vec3(0.820, 0.975, 1.000); // #D1F9FF Hot cyan tube filament core
+      // Realistic Doomsday Emerald Corridor Palette (Obsidian Void + Deep Forest + Jade & Electric Green)
+      const vec3 C_ABYSS         = vec3(0.016, 0.024, 0.018); // #050606 Obsidian black void
+      const vec3 C_DARK_STEEL    = vec3(0.028, 0.082, 0.055); // #06130D Dark moss metallic bay
+      const vec3 C_INDIGO_BOUNCE = vec3(0.071, 0.239, 0.153); // #123D27 Deep forest ambient bounce
+      const vec3 C_DEEP_BLUE     = vec3(0.114, 0.463, 0.110); // #1D761C Deep tactical green bounce
+      const vec3 C_MAGENTA       = vec3(0.255, 0.835, 0.294); // #41D54B Electric Doomsday green
+      const vec3 C_MAGENTA_HOT   = vec3(0.840, 1.000, 0.870); // #D6FFDE Hot green tube filament core
+      const vec3 C_CYAN          = vec3(0.027, 0.784, 0.580); // #07C894 Vivid emerald jade
+      const vec3 C_CYAN_HOT      = vec3(0.851, 1.000, 0.910); // #D9FFE8 Hot mint tube filament core
 
       void main() {
         float sn = sin(vTheta);
@@ -582,7 +582,7 @@ function createArchitecturalTunnelMesh() {
         vec3 col = mix(C_ABYSS, C_DARK_STEEL, 0.38 + wallSpec * 0.46);
         col += mix(C_INDIGO_BOUNCE, C_DEEP_BLUE, 0.5 + 0.5 * sn) * (0.14 + wallSpec * 0.24) * armorGrid;
 
-        // 2. Alternating concentric Neon Magenta & Neon Cyan illuminated rings aligned to physical ribs (2.6 spacing)
+        // 2. Alternating concentric Doomsday Green & Jade Emerald illuminated rings aligned to physical ribs (2.6 spacing)
         float ribCoord  = vT / 2.6 + 0.5;
         float ribIdx    = floor(ribCoord);
         float ribPhase  = fract(ribCoord);
@@ -612,20 +612,20 @@ function createArchitecturalTunnelMesh() {
         col += ringNeon * ringGlowMid  * 0.68 * archEmitter * forwardGain;
         col += ringCore * ringTube     * 0.92 * archEmitter * forwardGain;
 
-        // Overhead ceiling recessed mechanical track with subtle cyan status nodes
+        // Overhead ceiling recessed mechanical track with subtle emerald status nodes
         float ceilingSlot = spineCut * smoothstep(0.025, 0.075, abs(fract(ribCoord) - 0.5));
         float ceilingNode = spineCut * exp(-abs(cs) * 18.0) * exp(-abs(ribPhase - 0.5) * 14.0);
         col = mix(col, C_ABYSS * 1.15, ceilingSlot * 0.72);
         col += C_CYAN * ceilingNode * (0.75 + forwardBeacon * 0.95);
 
-        // 4. Side & upper-mid longitudinal recessed neon light channels (subtle crisp framing)
+        // 4. Side & upper-mid longitudinal recessed green light channels (subtle crisp framing)
         float sideMask = smoothstep(0.18, 0.38, abs(cs)) * smoothstep(-0.55, 0.62, sn) * (1.0 - spineCut);
         float sideLine = exp(-abs(abs(sn) - 0.26) * 34.0) * sideMask;
         float sidePacketPhase = fract(vT * 0.065 - uTime * 0.58 - uScrollPhase * 0.14);
         float sidePacket = exp(-pow(sidePacketPhase - 0.72, 2.0) * 58.0) * smoothstep(0.18, 0.72, sidePacketPhase);
         col += mix(C_MAGENTA, C_CYAN, 0.5 + 0.5 * sin(ribIdx)) * sideLine * (0.34 + sidePacket * 0.95);
 
-        // 5. Glossy dark lower floor corridor: twin neon magenta rails, center cyan track, & mirror reflections
+        // 5. Glossy dark lower floor corridor: twin Doomsday green rails, center jade track, & mirror reflections
         // Dark reflective obsidian glass floor base
         vec3 floorBase = mix(C_ABYSS, C_DARK_STEEL * 0.55, exp(-abs(cs) * 4.2));
         // Mirror reflection of alternating concentric rings curved across the glossy floor
@@ -634,7 +634,7 @@ function createArchitecturalTunnelMesh() {
         float floorReflSharp = exp(-distRing * 17.0);
         vec3 floorReflection = ringNeon * (floorReflWide * 0.34 + floorReflSharp * 0.42) * fresnelReflect * forwardGain;
 
-        // Twin longitudinal glowing Neon Magenta floor rails flanking the floor track
+        // Twin longitudinal glowing Doomsday Green floor rails flanking the floor track
         float railOffset = abs(abs(cs) - 0.54);
         float outerRail  = abs(abs(cs) - 0.76);
         float railCore   = exp(-railOffset * 48.0);
@@ -645,7 +645,7 @@ function createArchitecturalTunnelMesh() {
         float railPulsePhase = fract(vT * 0.075 - uTime * 0.68 - uScrollPhase * 0.16);
         float railPacket = exp(-pow(railPulsePhase - 0.76, 2.0) * 46.0) * smoothstep(0.24, 0.76, railPulsePhase);
 
-        // Segmented Neon Cyan center floor spine track with forward-traveling energy pulse
+        // Segmented Jade Emerald center floor spine track with forward-traveling energy pulse
         float centerTrack = exp(-abs(cs) * 44.0);
         float dashMask    = smoothstep(0.10, 0.22, abs(fract(vT * 0.45) - 0.5));
         float spinePacket = exp(-pow(fract(vT * 0.085 - uTime * 0.78 - uScrollPhase * 0.16) - 0.78, 2.0) * 44.0);
@@ -662,7 +662,7 @@ function createArchitecturalTunnelMesh() {
         // Forward beacon ambient illumination sweep across the whole tunnel cross-section
         col += mix(C_MAGENTA, C_CYAN, 0.5 + 0.5 * isCyan) * forwardBeacon * (0.14 + uWave * 0.14);
 
-        // Natural mid-depth atmospheric neon haze & crisp dark central vanishing aperture
+        // Natural mid-depth atmospheric Doomsday green haze & crisp dark central vanishing aperture
         float midAtmosphere = smoothstep(14.0, 52.0, vDepth) * (1.0 - smoothstep(68.0, 112.0, vDepth));
         vec3 hazeCol = mix(C_INDIGO_BOUNCE, C_DEEP_BLUE, 0.48 + 0.25 * sin(uTime * 0.7));
         col += hazeCol * midAtmosphere * 0.44;
@@ -843,13 +843,13 @@ function createTunnelRibs() {
         float archMask = 1.0 - smoothstep(-0.56, -0.76, sn);
         float overheadCut = 1.0 - smoothstep(0.87, 0.94, sn) * 0.84;
 
-        vec3 darkFrame   = vec3(0.022, 0.024, 0.068);
-        vec3 indigoMetal = vec3(0.085, 0.065, 0.220);
+        vec3 darkFrame   = vec3(0.018, 0.028, 0.022);
+        vec3 indigoMetal = vec3(0.071, 0.239, 0.153);
 
-        vec3 magNeon     = vec3(0.840, 0.165, 1.000);
-        vec3 magCore     = vec3(1.000, 0.820, 1.000);
-        vec3 cyanNeon    = vec3(0.080, 0.760, 1.000);
-        vec3 cyanCore    = vec3(0.850, 0.985, 1.000);
+        vec3 magNeon     = vec3(0.255, 0.835, 0.294);
+        vec3 magCore     = vec3(0.840, 1.000, 0.870);
+        vec3 cyanNeon    = vec3(0.027, 0.784, 0.580);
+        vec3 cyanCore    = vec3(0.851, 1.000, 0.910);
 
         vec3 neonCol = mix(magNeon, cyanNeon, vIsCyan);
         vec3 coreCol = mix(magCore, cyanCore, vIsCyan);
@@ -1356,21 +1356,21 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
             const cy = h * 0.5;
             const maxR = Math.hypot(w, h) * 0.62;
             const bgGrad = ctx2d.createRadialGradient(cx, cy, 4, cx, cy, maxR);
-            bgGrad.addColorStop(0, "#05040D");
-            bgGrad.addColorStop(0.22, "#190C3E");
-            bgGrad.addColorStop(0.55, "#0B0C22");
-            bgGrad.addColorStop(1, "#04040B");
+            bgGrad.addColorStop(0, "#050606");
+            bgGrad.addColorStop(0.22, "#123D27");
+            bgGrad.addColorStop(0.55, "#06130D");
+            bgGrad.addColorStop(1, "#050606");
             ctx2d.fillStyle = bgGrad;
             ctx2d.fillRect(0, 0, w, h);
 
             ctx2d.save();
-            // Twin neon magenta floor rails + center cyan spine perspective lines
+            // Twin Doomsday green floor rails + center jade spine perspective lines
             const floorLines: Array<{ x1: number; y1: number; color: string; width: number }> = [
-              { x1: cx - w * 0.44, y1: h, color: "rgba(225, 58, 255, 0.72)", width: 2.2 },
-              { x1: cx + w * 0.44, y1: h, color: "rgba(225, 58, 255, 0.72)", width: 2.2 },
-              { x1: cx, y1: h, color: "rgba(28, 206, 255, 0.68)", width: 1.8 },
-              { x1: cx - w * 0.52, y1: h * 0.14, color: "rgba(130, 56, 255, 0.25)", width: 1.1 },
-              { x1: cx + w * 0.52, y1: h * 0.14, color: "rgba(130, 56, 255, 0.25)", width: 1.1 },
+              { x1: cx - w * 0.44, y1: h, color: "rgba(65, 213, 75, 0.72)", width: 2.2 },
+              { x1: cx + w * 0.44, y1: h, color: "rgba(65, 213, 75, 0.72)", width: 2.2 },
+              { x1: cx, y1: h, color: "rgba(7, 200, 148, 0.72)", width: 1.8 },
+              { x1: cx - w * 0.52, y1: h * 0.14, color: "rgba(29, 118, 28, 0.34)", width: 1.1 },
+              { x1: cx + w * 0.52, y1: h * 0.14, color: "rgba(29, 118, 28, 0.34)", width: 1.1 },
             ];
             for (const line of floorLines) {
               ctx2d.strokeStyle = line.color;
@@ -1381,19 +1381,19 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
               ctx2d.stroke();
             }
 
-            // Alternating neon magenta & cyan concentric rings + forward-moving light wave
+            // Alternating Doomsday green & emerald jade concentric rings + forward-moving light wave
             const ringCount = 14;
             const forwardBeaconPos = ((phase * 0.34) % 1 + 1) % 1;
             for (let rIdx = 0; rIdx < ringCount; rIdx += 1) {
               const frac = (rIdx + ((phase * 0.42 + camT * 0.14) % 1 + 1) % 1) / ringCount;
               const radius = 16 + Math.pow(frac, 1.85) * maxR;
-              const isCyan = rIdx % 2 === 1;
+              const isJade = rIdx % 2 === 1;
               const distBeacon = Math.abs(frac - (1 - forwardBeaconPos));
               const beaconBoost = Math.exp(-distBeacon * distBeacon * 42) * 0.45;
               const alpha = 0.16 + frac * 0.48 + beaconBoost;
-              ctx2d.strokeStyle = isCyan
-                ? `rgba(38, 214, 255, ${Math.min(0.95, alpha)})`
-                : `rgba(224, 62, 255, ${Math.min(0.95, alpha)})`;
+              ctx2d.strokeStyle = isJade
+                ? `rgba(7, 200, 148, ${Math.min(0.95, alpha)})`
+                : `rgba(65, 213, 75, ${Math.min(0.95, alpha)})`;
               ctx2d.lineWidth = 1.6 + beaconBoost * 2.2;
               ctx2d.beginPath();
               ctx2d.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -1539,7 +1539,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 
       renderer.autoClear = false;
-      renderer.setClearColor("#04040B", 1);
+      renderer.setClearColor("#050606", 1);
 
       const path = new EndlessTunnelPath(START + n * SPACING + 160);
 
@@ -2560,9 +2560,9 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           tabIndex={0}
           role="group"
           aria-roledescription="carousel"
-          aria-label={`Endless realistic neon magenta and cyan 3D tunnel with forward-moving light waves, ${n} Avengers section squares, and clickable official organiser plaques.`}
+          aria-label={`Endless realistic Doomsday green 3D tunnel with forward-moving light waves, ${n} Avengers section squares, and clickable official organiser plaques.`}
           className={cn(
-            "@container relative isolate overflow-hidden bg-[#04040B] text-[#DBD8CC] outline-none select-none touch-none",
+            "@container relative isolate overflow-hidden bg-[#050606] text-[#DBD8CC] outline-none select-none touch-none",
             (hoveringOrganiser || focusedOrganiser !== null) && "cursor-pointer",
             className
           )}
@@ -2662,13 +2662,13 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                   onClick={() => onExploreSection(presentedIndex)}
                   animate={{
                     boxShadow: [
-                      "0 0 24px rgba(38,214,255,0.62), 0 0 48px rgba(238,85,255,0.38)",
-                      "0 0 36px rgba(238,85,255,0.82), 0 0 64px rgba(38,214,255,0.58)",
-                      "0 0 24px rgba(38,214,255,0.62), 0 0 48px rgba(238,85,255,0.38)",
+                      "0 0 24px rgba(7,200,148,0.62), 0 0 48px rgba(65,213,75,0.38)",
+                      "0 0 36px rgba(65,213,75,0.82), 0 0 64px rgba(7,200,148,0.58)",
+                      "0 0 24px rgba(7,200,148,0.62), 0 0 48px rgba(65,213,75,0.38)",
                     ],
                   }}
                   transition={{ duration: 1.9, repeat: Infinity, ease: "easeInOut" }}
-                  className="pointer-events-auto group relative inline-flex cursor-pointer items-center gap-3 overflow-hidden rounded-lg border-2 border-[#FFFFFF]/95 bg-gradient-to-r from-[#26D6FF] via-[#8FF4FF] to-[#EE55FF] px-8 py-3 font-sans text-sm font-bold tracking-[0.18em] text-[#04040B] uppercase transition-transform duration-200 hover:scale-105 active:scale-95 sm:px-10 sm:py-3.5 sm:text-base"
+                  className="pointer-events-auto group relative inline-flex cursor-pointer items-center gap-3 overflow-hidden rounded-lg border-2 border-[#F4F7F5]/95 bg-gradient-to-r from-[#07C894] via-[#52FF91] to-[#41D54B] px-8 py-3 font-sans text-sm font-bold tracking-[0.18em] text-[#050606] uppercase transition-transform duration-200 hover:scale-105 active:scale-95 sm:px-10 sm:py-3.5 sm:text-base"
                 >
                   <span
                     aria-hidden="true"
@@ -2707,7 +2707,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                   exit={{ opacity: 0, y: 10, transition: { duration: 0.2 } }}
                   className="pointer-events-none fixed inset-x-0 bottom-8 z-20 flex flex-col items-center justify-center gap-4 px-4 text-center sm:bottom-12"
                 >
-                  <p className="font-hero text-3xl tracking-[0.10em] text-[#FFFFFF] uppercase drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)] [text-shadow:0_0_28px_rgba(224,62,255,0.72),0_0_46px_rgba(38,214,255,0.45)] sm:text-5xl md:text-[58px]">
+                  <p className="font-hero text-3xl tracking-[0.10em] text-[#F4F7F5] uppercase drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)] [text-shadow:0_0_28px_rgba(7,200,148,0.72),0_0_46px_rgba(65,213,75,0.45)] sm:text-5xl md:text-[58px]">
                     WELCOME TO DOOMSDAY
                   </p>
 
@@ -2716,13 +2716,13 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                     onClick={() => api.current?.stepSection(1)}
                     animate={{
                       boxShadow: [
-                        "0 0 22px rgba(38,214,255,0.42)",
-                        "0 0 38px rgba(224,62,255,0.68)",
-                        "0 0 22px rgba(38,214,255,0.42)",
+                        "0 0 22px rgba(7,200,148,0.45)",
+                        "0 0 38px rgba(65,213,75,0.72)",
+                        "0 0 22px rgba(7,200,148,0.45)",
                       ],
                     }}
                     transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
-                    className="pointer-events-auto group inline-flex cursor-pointer items-center gap-3 rounded-lg border-2 border-[#26D6FF] bg-[#04040B]/92 px-7 py-3 text-[#26D6FF] transition-colors hover:border-[#EE55FF] hover:bg-[#EE55FF] hover:text-[#04040B] sm:px-8 sm:py-3.5"
+                    className="pointer-events-auto group inline-flex cursor-pointer items-center gap-3 rounded-lg border-2 border-[#07C894] bg-[#050606]/92 px-7 py-3 text-[#07C894] transition-colors hover:border-[#41D54B] hover:bg-[#41D54B] hover:text-[#050606] sm:px-8 sm:py-3.5"
                   >
                     <span className="font-eyebrow text-xs font-bold tracking-[0.24em] uppercase sm:text-sm">
                       SCROLL TO ENTER
@@ -2757,10 +2757,10 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                   transition={{ duration: 0.25 }}
                   className="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex flex-col items-center justify-center gap-1 px-4 text-center sm:bottom-24"
                 >
-                  <span className="font-hero text-base tracking-[0.26em] text-[#26D6FF] uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] [text-shadow:0_0_16px_rgba(38,214,255,0.75)] sm:text-xl">
+                  <span className="font-hero text-base tracking-[0.26em] text-[#07C894] uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] [text-shadow:0_0_16px_rgba(7,200,148,0.75)] sm:text-xl">
                     IGNITE 2.0
                   </span>
-                  <p className="font-display text-3xl tracking-[0.08em] text-[#FFFFFF] uppercase drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)] [text-shadow:0_0_24px_rgba(238,85,255,0.68)] sm:text-5xl">
+                  <p className="font-display text-3xl tracking-[0.08em] text-[#F4F7F5] uppercase drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)] [text-shadow:0_0_24px_rgba(65,213,75,0.68)] sm:text-5xl">
                     {items[upcomingIndex].title}
                   </p>
                 </motion.div>
@@ -2776,16 +2776,16 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 6 }}
                 transition={{ duration: 0.18 }}
-                className="pointer-events-none fixed bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-[#26D6FF]/55 bg-[#04040B]/88 px-4 py-1.5 shadow-[0_0_20px_rgba(38,214,255,0.32)] backdrop-blur-sm sm:bottom-6"
+                className="pointer-events-none fixed bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-[#07C894]/55 bg-[#050606]/88 px-4 py-1.5 shadow-[0_0_20px_rgba(7,200,148,0.32)] backdrop-blur-sm sm:bottom-6"
               >
                 <span
                   aria-hidden="true"
                   className={cn(
                     "h-2 w-2 rounded-full transition-colors",
-                    scrollSignal ? "animate-ping bg-[#EE55FF]" : "bg-[#26D6FF]"
+                    scrollSignal ? "animate-ping bg-[#41D54B]" : "bg-[#07C894]"
                   )}
                 />
-                <span className="font-eyebrow text-[11px] font-bold tracking-[0.2em] text-[#DEFFFE] uppercase">
+                <span className="font-eyebrow text-[11px] font-bold tracking-[0.2em] text-[#DBD8CC] uppercase">
                   {scrollSignal === "up"
                     ? "SCROLLING BACK"
                     : scrollSignal === "down"
@@ -2796,7 +2796,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                   aria-hidden="true"
                   animate={{ y: scrollSignal === "up" ? [-2, 1, -2] : [0, 3, 0] }}
                   transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut" }}
-                  className="inline-flex text-[#26D6FF]"
+                  className="inline-flex text-[#07C894]"
                 >
                   <ChevronDown
                     className={cn("h-3.5 w-3.5 transition-transform", scrollSignal === "up" && "rotate-180")}
@@ -2825,7 +2825,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                       className="group flex cursor-pointer items-center gap-2 py-1 pl-3"
                     >
                       {isCurrent && (
-                        <span className="font-eyebrow rounded border border-[#26D6FF]/50 bg-[#04040B]/88 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.12em] text-[#26D6FF] uppercase shadow-[0_0_12px_rgba(38,214,255,0.3)] lg:hidden">
+                        <span className="font-eyebrow rounded border border-[#07C894]/50 bg-[#050606]/88 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.12em] text-[#07C894] uppercase shadow-[0_0_12px_rgba(7,200,148,0.3)] lg:hidden">
                           {sec.shortTitle ?? sec.title}
                         </span>
                       )}
@@ -2833,8 +2833,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                         className={cn(
                           "block h-[2px] rounded-full transition-all duration-300",
                           isCurrent
-                            ? "w-7 bg-[#26D6FF] shadow-[0_0_12px_rgba(38,214,255,0.95)] sm:w-8"
-                            : "w-3.5 bg-[#9E8FD4]/70 group-hover:w-5 group-hover:bg-[#EE55FF] sm:w-4"
+                            ? "w-7 bg-[#07C894] shadow-[0_0_12px_rgba(7,200,148,0.95)] sm:w-8"
+                            : "w-3.5 bg-[#71826A]/75 group-hover:w-5 group-hover:bg-[#41D54B] sm:w-4"
                         )}
                       />
                     </button>
@@ -2842,14 +2842,14 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                 })}
               </nav>
 
-              {/* Visible Vertical Neon Scrollbar Rail & Moving Thumb */}
+              {/* Visible Vertical Doomsday Green Scrollbar Rail & Moving Thumb */}
               <div
                 aria-hidden="true"
                 className={cn(
                   "relative h-44 w-1.5 overflow-hidden rounded-full border transition-colors sm:h-56",
                   scrollSignal
-                    ? "border-[#EE55FF]/70 bg-[#1A1336]/90 shadow-[0_0_14px_rgba(238,85,255,0.45)]"
-                    : "border-[#26D6FF]/35 bg-[#0A0B1D]/85"
+                    ? "border-[#41D54B]/70 bg-[#123D27]/90 shadow-[0_0_14px_rgba(65,213,75,0.45)]"
+                    : "border-[#07C894]/35 bg-[#06130D]/85"
                 )}
               >
                 <div
@@ -2857,8 +2857,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
                   className={cn(
                     "absolute inset-x-0 h-[18%] rounded-full transition-[top,background-color] duration-75",
                     scrollSignal
-                      ? "bg-[#EE55FF] shadow-[0_0_10px_rgba(238,85,255,0.95)]"
-                      : "bg-[#26D6FF] shadow-[0_0_10px_rgba(38,214,255,0.85)]"
+                      ? "bg-[#41D54B] shadow-[0_0_10px_rgba(65,213,75,0.95)]"
+                      : "bg-[#07C894] shadow-[0_0_10px_rgba(7,200,148,0.85)]"
                   )}
                 />
               </div>

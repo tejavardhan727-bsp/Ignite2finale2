@@ -410,7 +410,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
       const triOuterR = baseR * 0.26;
       const triInnerR = baseR * 0.175;
 
-      // 1. Segmented outer metallic housing plates (8 curved bays inspired by Image 3, Thunder Blue metallic tones)
+      // 1. Segmented outer metallic housing plates (8 curved bays in Abyssal Black, Slate Storm & Deep Storm Blue)
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(t * 0.035);
@@ -424,19 +424,19 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         ctx.closePath();
 
         const segGrad = ctx.createRadialGradient(0, 0, reactorMid, 0, 0, reactorOuter);
-        segGrad.addColorStop(0, 'rgba(63, 87, 129, 0.22)');   // #3F5781 Slate Storm Glow
+        segGrad.addColorStop(0, 'rgba(63, 87, 129, 0.24)');   // #3F5781 Slate Storm Glow
         segGrad.addColorStop(0.55, 'rgba(26, 127, 191, 0.16)'); // #1A7FBF Deep Storm Blue
         segGrad.addColorStop(1, 'rgba(66, 66, 66, 0.26)');    // #424242 Thundercloud Charcoal
         ctx.fillStyle = segGrad;
         ctx.fill();
 
-        ctx.strokeStyle = `rgba(68, 204, 255, ${(0.24 + activeFlash * 0.16).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(68, 204, 255, ${(0.22 + activeFlash * 0.18).toFixed(3)})`;
         ctx.lineWidth = 1.05;
         ctx.stroke();
       }
       ctx.restore();
 
-      // 2. Four diagonal metallic structural struts holding the central core aperture (from Image 3 geometry)
+      // 2. Four diagonal metallic structural struts holding the central core aperture
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(-t * 0.025);
@@ -445,8 +445,8 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         ctx.rotate((Math.PI / 4) + (i * Math.PI) / 2);
 
         const strutGrad = ctx.createLinearGradient(0, innerApertureR, 0, reactorOuter * 0.96);
-        strutGrad.addColorStop(0, 'rgba(68, 204, 255, 0.34)');
-        strutGrad.addColorStop(0.45, 'rgba(26, 127, 191, 0.28)');
+        strutGrad.addColorStop(0, 'rgba(0, 240, 255, 0.30)');
+        strutGrad.addColorStop(0.45, 'rgba(26, 127, 191, 0.25)');
         strutGrad.addColorStop(1, 'rgba(63, 87, 129, 0.22)');
 
         ctx.beginPath();
@@ -458,7 +458,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
 
         ctx.fillStyle = strutGrad;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(0, 240, 255, 0.36)';
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.34)';
         ctx.lineWidth = 0.9;
         ctx.stroke();
 
@@ -466,7 +466,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         ctx.beginPath();
         ctx.moveTo(0, innerApertureR + 3);
         ctx.lineTo(0, reactorOuter * 0.92);
-        ctx.strokeStyle = 'rgba(222, 255, 254, 0.28)';
+        ctx.strokeStyle = 'rgba(222, 255, 254, 0.26)';
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -476,13 +476,13 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
 
       // 3. Concentric turbine containment rings framing the triangular core
       ctx.save();
-      ctx.strokeStyle = `rgba(68, 204, 255, ${(0.42 + activeFlash * 0.25).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(68, 204, 255, ${(0.38 + activeFlash * 0.25).toFixed(3)})`;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(cx, cy, innerApertureR * 1.12, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(222, 255, 254, ${(0.34 + activeFlash * 0.22).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(222, 255, 254, ${(0.30 + activeFlash * 0.22).toFixed(3)})`;
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.arc(cx, cy, innerApertureR, 0, Math.PI * 2);
@@ -503,21 +503,20 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
       ctx.stroke();
       ctx.restore();
 
-      // 4. Inverted Triangular Core Aperture (Image 3 Signature Geometry in Thunder Blue Core Colors)
+      // 4. Inverted Triangular Core Aperture (Thunder Blue Singularity)
       ctx.save();
-      // Deep inner dark storm cavity behind triangle
       traceEquilateralTriangle(ctx, cx, cy, triOuterR);
       const triCavity = ctx.createRadialGradient(cx, cy, 2, cx, cy, triOuterR);
-      triCavity.addColorStop(0, `rgba(0, 240, 255, ${(0.22 + activeFlash * 0.35).toFixed(3)})`);
-      triCavity.addColorStop(0.55, 'rgba(26, 127, 191, 0.22)');
-      triCavity.addColorStop(1, 'rgba(0, 0, 0, 0.82)');
+      triCavity.addColorStop(0, `rgba(0, 240, 255, ${(0.24 + activeFlash * 0.36).toFixed(3)})`);
+      triCavity.addColorStop(0.55, 'rgba(26, 127, 191, 0.24)');
+      triCavity.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
       ctx.fillStyle = triCavity;
       ctx.fill();
 
       // Outer Electric Blue triangle halo
       ctx.lineJoin = 'round';
       traceEquilateralTriangle(ctx, cx, cy, triOuterR);
-      ctx.strokeStyle = `rgba(68, 204, 255, ${(0.52 + activeFlash * 0.38).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(68, 204, 255, ${(0.48 + activeFlash * 0.38).toFixed(3)})`;
       ctx.lineWidth = 8.5;
       ctx.stroke();
 
@@ -535,20 +534,20 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
 
       // Blinding White filament line along both concentric triangle rims
       traceEquilateralTriangle(ctx, cx, cy, triOuterR);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.72 + activeFlash * 0.28).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.70 + activeFlash * 0.30).toFixed(3)})`;
       ctx.lineWidth = 1.1;
       ctx.stroke();
 
       traceEquilateralTriangle(ctx, cx, cy, triInnerR);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.85 + activeFlash * 0.15).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.84 + activeFlash * 0.16).toFixed(3)})`;
       ctx.lineWidth = 1.0;
       ctx.stroke();
 
-      // Internal plasma singularity at exact triangle center that swells when releasing thunder outward
+      // Internal plasma singularity at exact triangle center that swells when releasing lightning outward
       const singularity = ctx.createRadialGradient(cx, cy, 0.5, cx, cy, triInnerR * 0.85);
       singularity.addColorStop(0, `rgba(255, 255, 255, ${(0.45 + activeFlash * 0.55).toFixed(3)})`);
       singularity.addColorStop(0.35, `rgba(222, 255, 254, ${(0.28 + activeFlash * 0.42).toFixed(3)})`);
-      singularity.addColorStop(0.75, `rgba(0, 240, 255, ${(0.12 + activeFlash * 0.26).toFixed(3)})`);
+      singularity.addColorStop(0.75, `rgba(0, 240, 255, ${(0.14 + activeFlash * 0.26).toFixed(3)})`);
       singularity.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = singularity;
       ctx.beginPath();
@@ -563,7 +562,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
       const t = still ? 0 : (now - startTime) * 0.001;
 
       if (!still && now >= nextNaturalStrikeAt) {
-        // Paced natural atmospheric lightning from inside the triangular reactor core
+        // Paced natural lightning from inside the triangular reactor core
         spawnThunderStrike(now, 3, 0.95);
         nextNaturalStrikeAt = now + 4100 + Math.random() * 1400;
       }
@@ -572,7 +571,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
       const surge = scrollPulseRef.current;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#000000'; // #000000 Abyssal Black base
+      ctx.fillStyle = '#000000'; // Abyssal Black
       ctx.fillRect(0, 0, w, h);
 
       const cx = w * 0.5;
@@ -589,22 +588,22 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         activeFlash = Math.max(activeFlash, Math.min(1, primary + reStrike) * s.intensity);
       }
 
-      // Storm cloud ambient backdrop (#000000 -> #424242 -> #3F5781 -> #1A7FBF -> #00F0FF -> #DEFFFE)
+      // Thunder Blue radial glow backdrop (#000000 -> #424242 -> #3F5781 -> #1A7FBF -> #00F0FF -> #DEFFFE)
       const cloudGlow = ctx.createRadialGradient(cx, cy, baseR * 0.04, cx, cy, Math.max(w, h) * 0.72);
-      cloudGlow.addColorStop(0, `rgba(222, 255, 254, ${(0.16 + activeFlash * 0.22).toFixed(3)})`);
-      cloudGlow.addColorStop(0.18, `rgba(0, 240, 255, ${(0.13 + activeFlash * 0.16).toFixed(3)})`);
-      cloudGlow.addColorStop(0.38, `rgba(26, 127, 191, ${(0.14 + activeFlash * 0.11).toFixed(3)})`);
-      cloudGlow.addColorStop(0.62, 'rgba(63, 87, 129, 0.09)');
-      cloudGlow.addColorStop(0.84, 'rgba(66, 66, 66, 0.05)');
+      cloudGlow.addColorStop(0, `rgba(222, 255, 254, ${(0.14 + activeFlash * 0.22).toFixed(3)})`);
+      cloudGlow.addColorStop(0.18, `rgba(0, 240, 255, ${(0.14 + activeFlash * 0.18).toFixed(3)})`);
+      cloudGlow.addColorStop(0.38, `rgba(26, 127, 191, ${(0.16 + activeFlash * 0.12).toFixed(3)})`);
+      cloudGlow.addColorStop(0.62, 'rgba(63, 87, 129, 0.12)');
+      cloudGlow.addColorStop(0.84, 'rgba(66, 66, 66, 0.08)');
       cloudGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = cloudGlow;
       ctx.fillRect(0, 0, w, h);
 
       // ─── OUTER CALIBRATION RINGS + TICK DIALS ───
       const outerRings = [
-        { rx: baseR * 1.18, ry: baseR * 1.18, tilt: 0, color: 'rgba(68, 204, 255, 0.26)', ticks: 64 },
+        { rx: baseR * 1.18, ry: baseR * 1.18, tilt: 0, color: 'rgba(68, 204, 255, 0.25)', ticks: 64 },
         { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, color: 'rgba(0, 240, 255, 0.24)', ticks: 0 },
-        { rx: baseR * 1.34, ry: baseR * 0.84, tilt: 0.48 - t * 0.035, color: 'rgba(26, 127, 191, 0.32)', ticks: 0 },
+        { rx: baseR * 1.34, ry: baseR * 0.84, tilt: 0.48 - t * 0.035, color: 'rgba(63, 87, 129, 0.36)', ticks: 0 },
         { rx: baseR * 1.04, ry: baseR * 1.04, tilt: t * 0.08, color: 'rgba(222, 255, 254, 0.18)', ticks: 36 },
       ];
 
@@ -635,7 +634,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         ctx.restore();
       });
 
-      // ─── LAYER 2 (OUTER GEODESIC CORE): Electric Blue Arcs ───
+      // ─── LAYER 2 (OUTER GEODESIC CORE): Electric Blue Arcs (#44CCFF) ───
       const outerRadius = baseR * 0.90;
       projectShell(
         outerCore.verts,
@@ -655,14 +654,14 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         const [a, b] = outerCore.edges[i];
         const avgZ = (outerProjZ[a] + outerProjZ[b]) * 0.5;
         const alpha = 0.10 + (avgZ + 1) * 0.14 + activeFlash * 0.12;
-        ctx.strokeStyle = `rgba(68, 204, 255, ${Math.min(0.6, alpha).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(68, 204, 255, ${Math.min(0.58, alpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(outerProjX[a], outerProjY[a]);
         ctx.lineTo(outerProjX[b], outerProjY[b]);
         ctx.stroke();
       }
 
-      // ─── INTERNAL ARC-REACTOR HOUSING & INVERTED TRIANGLE CORE (Image 3 Adapted to Thunder Blue) ───
+      // ─── INTERNAL ARC-REACTOR HOUSING & INVERTED TRIANGLE CORE ───
       drawReactorHousing(cx, cy, baseR, t, activeFlash);
 
       // ─── LAYER 1 (INNER GEODESIC CORE): Icy Cyan-White Polyhedral Cage Around Reactor ───
@@ -708,7 +707,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         { rx: baseR * 1.18, ry: baseR * 1.18, tilt: 0, speed: 0.72, phase: 0.4, color: '#00F0FF' },
         { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, speed: -0.92, phase: 2.1, color: '#44CCFF' },
         { rx: baseR * 1.34, ry: baseR * 0.84, tilt: 0.48 - t * 0.035, speed: 0.84, phase: 4.3, color: '#DEFFFE' },
-        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, speed: -0.92, phase: 5.24, color: '#1A7FBF' },
+        { rx: baseR * 1.32, ry: baseR * 0.86, tilt: -0.38 + t * 0.04, speed: -0.92, phase: 5.24, color: '#00F0FF' },
       ];
 
       electronOrbits.forEach((orb) => {
@@ -739,7 +738,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
         ctx.restore();
       });
 
-      // ─── NATURAL PACED LIGHTNING BOLTS BURSTING FROM INSIDE TRIANGULAR CORE OUTWARD ───
+      // ─── NATURAL PACED WAVY LIGHTNING BOLTS BURSTING FROM INSIDE TRIANGULAR CORE OUTWARD ───
       if (!still && strikeQueueRef.current.length > 0) {
         ctx.save();
         ctx.lineCap = 'round';
@@ -762,7 +761,7 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
             strokePolyline(bolt.points, shakePx * 0.85, phaseKey);
 
             // Mid Vivid Lightning Cyan (#00F0FF)
-            ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.78).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.80).toFixed(3)})`;
             ctx.lineWidth = 2.5;
             strokePolyline(bolt.points, shakePx, phaseKey);
 
@@ -772,11 +771,11 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
             strokePolyline(bolt.points, shakePx * 0.95, phaseKey);
 
             for (const branch of bolt.branches) {
-              ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.52).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.54).toFixed(3)})`;
               ctx.lineWidth = 1.8;
               strokePolyline(branch, shakePx * 0.75, phaseKey + 1.4);
 
-              ctx.strokeStyle = `rgba(222, 255, 254, ${(flash * 0.84).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(222, 255, 254, ${(flash * 0.86).toFixed(3)})`;
               ctx.lineWidth = 0.85;
               strokePolyline(branch, shakePx * 0.75, phaseKey + 1.4);
             }

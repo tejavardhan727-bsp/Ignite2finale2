@@ -43,16 +43,16 @@ const SplitFlapTile: React.FC<SplitFlapTileProps> = ({ value, label }) => {
   return (
     <div className="flex flex-col items-center">
       <div
-        className="relative h-[78px] w-[78px] select-none overflow-hidden rounded-xl border border-[#44CCFF]/45 bg-[#000000]/90 shadow-[0_14px_32px_rgba(26,127,191,0.28),inset_0_1px_0_rgba(222,255,254,0.18)] sm:h-[106px] sm:w-[106px] md:h-[118px] md:w-[118px]"
+        className="relative h-[78px] w-[78px] select-none overflow-hidden rounded-xl border border-[#00F0FF]/45 bg-[#000000]/90 shadow-[0_14px_32px_rgba(0,240,255,0.22),inset_0_1px_0_rgba(222,255,254,0.18)] sm:h-[106px] sm:w-[106px] md:h-[118px] md:w-[118px]"
         style={{ perspective: '620px' }}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-[#3F5781]/45 via-[#1A7FBF]/15 to-black/30"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-[#3F5781]/50 via-[#1A7FBF]/15 to-black/30"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-b from-[#000000] to-[#1A7FBF]/20"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-b from-[#000000] to-[#3F5781]/25"
         />
         <div className="font-hero absolute inset-0 flex items-center justify-center text-4xl font-normal tracking-wide tabular-nums text-[#FFFFFF] [text-shadow:0_0_20px_rgba(0,240,255,0.45)] sm:text-5xl md:text-6xl">
           {value}
@@ -69,7 +69,7 @@ const SplitFlapTile: React.FC<SplitFlapTileProps> = ({ value, label }) => {
               transformOrigin: '50% 100%',
               backfaceVisibility: 'hidden',
             }}
-            className="pointer-events-none absolute inset-x-0 top-0 h-1/2 overflow-hidden border-b border-black/80 bg-gradient-to-b from-[#3F5781] to-[#1A7FBF]/50"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1/2 overflow-hidden border-b border-black/80 bg-gradient-to-b from-[#3F5781] to-[#1A7FBF]/40"
           >
             <div className="font-hero flex h-[78px] w-full items-center justify-center text-4xl font-normal tracking-wide tabular-nums text-[#DEFFFE] sm:h-[106px] sm:text-5xl md:h-[118px] md:text-6xl">
               {prevVal}
@@ -186,7 +186,7 @@ const TimelineStageRow: React.FC<TimelineStageRowProps> = ({
         style={{ scale: nodeMotionScale }}
         className={`absolute top-5 left-0 z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 bg-[#000000] font-eyebrow text-xs font-bold tabular-nums md:hidden ${
           isHighlight
-            ? 'border-[#00F0FF] text-[#FFFFFF] shadow-[0_0_18px_rgba(0,240,255,0.6)]'
+            ? 'border-[#00F0FF] text-[#FFFFFF] shadow-[0_0_18px_rgba(0,240,255,0.65)]'
             : 'border-[#44CCFF] text-[#DEFFFE]'
         }`}
       >
@@ -210,8 +210,8 @@ const TimelineStageRow: React.FC<TimelineStageRowProps> = ({
         <article
           className={`group rounded-lg border bg-[#000000]/86 p-5 backdrop-blur-[2px] transition-all duration-300 ${
             isHighlight
-              ? 'border-[#00F0FF]/65 shadow-[0_14px_40px_rgba(0,240,255,0.2)] hover:border-[#FFFFFF]'
-              : 'border-[#1A7FBF]/50 shadow-[0_12px_32px_rgba(26,127,191,0.14)] hover:border-[#44CCFF]'
+              ? 'border-[#00F0FF]/70 shadow-[0_14px_40px_rgba(0,240,255,0.22)] hover:border-[#FFFFFF]'
+              : 'border-[#1A7FBF]/55 shadow-[0_12px_32px_rgba(26,127,191,0.16)] hover:border-[#44CCFF]'
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -232,7 +232,7 @@ const TimelineStageRow: React.FC<TimelineStageRowProps> = ({
             </span>
           </div>
 
-          <p className="mt-2 font-sans text-[15px] leading-relaxed text-[#DEFFFE]/88 sm:text-base">
+          <p className="mt-2 font-sans text-[15px] leading-relaxed text-[#DEFFFE]/90 sm:text-base">
             {item.description}
           </p>
 
@@ -380,7 +380,7 @@ export const EventTimelineSection: React.FC<EventTimelineSectionProps> = ({
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto max-w-2xl rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/86 px-4 py-6 text-center shadow-[0_20px_54px_rgba(26,127,191,0.22)] sm:px-8 sm:py-7"
+        className="mx-auto max-w-2xl rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/86 px-4 py-6 text-center shadow-[0_20px_54px_rgba(0,240,255,0.18)] sm:px-8 sm:py-7"
       >
         <p className="font-eyebrow text-xs font-bold tracking-[0.18em] text-[#DEFFFE] uppercase sm:text-sm">
           {countdown.heading}
@@ -397,9 +397,9 @@ export const EventTimelineSection: React.FC<EventTimelineSectionProps> = ({
         </p>
 
         {countdown.progressPct > 0 && (
-          <div className="mx-auto mt-3.5 h-1 max-w-md overflow-hidden rounded-full bg-[#424242]/55">
+          <div className="mx-auto mt-3.5 h-1 max-w-md overflow-hidden rounded-full bg-[#3F5781]/40">
             <div
-              className="h-full bg-gradient-to-r from-[#1A7FBF] via-[#00F0FF] to-[#FFFFFF] transition-all duration-700"
+              className="h-full bg-gradient-to-r from-[#1A7FBF] via-[#00F0FF] to-[#DEFFFE] transition-all duration-700"
               style={{ width: `${countdown.progressPct}%` }}
             />
           </div>
@@ -433,7 +433,7 @@ export const EventTimelineSection: React.FC<EventTimelineSectionProps> = ({
           <path
             d={curveSvgData.pathD}
             fill="none"
-            stroke="rgba(63,87,129,0.28)"
+            stroke="rgba(63,87,129,0.4)"
             strokeWidth="3"
             strokeLinecap="round"
           />

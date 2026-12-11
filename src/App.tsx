@@ -334,12 +334,13 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
   const displayedTeam = isIndividualProfile ? finalistProfileTeam : activeTeam;
 
   const coupons = useMemo(() => {
-    if (!activeTeam) return [];
+    if (!displayedTeam) return [];
     if (sharedRecords.foodCoupons?.length) {
       return sharedRecords.foodCoupons
         .filter((coupon: any) =>
-          coupon.teamId?.toLowerCase() === activeTeam.teamId.toLowerCase() ||
-          coupon.teamName?.toLowerCase() === activeTeam.teamName.toLowerCase()
+          coupon.teamId?.toLowerCase() === displayedTeam.teamId.toLowerCase() ||
+          coupon.teamId?.toLowerCase() === displayedTeam.registrationId.toLowerCase() ||
+          coupon.teamName?.toLowerCase() === displayedTeam.teamName.toLowerCase()
         )
         .map((coupon: any) => ({
           ...coupon,
@@ -347,30 +348,31 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
           status: coupon.status || 'Available',
         }));
     }
-    return buildCouponsForTeam(activeTeam).map((coupon) => {
+    return buildCouponsForTeam(displayedTeam).map((coupon) => {
       const redeemedAt = portalState.redeemedCoupons[coupon.id];
       return {
         ...coupon,
         ...(redeemedAt ? { status: 'Redeemed' as const, redeemedAt } : {}),
       };
     });
-  }, [activeTeam, portalState.redeemedCoupons, sharedRecords.foodCoupons]);
+  }, [displayedTeam, portalState.redeemedCoupons, sharedRecords.foodCoupons]);
 
   const sharedPitchingSlots = useMemo(() => {
-    if (!activeTeam) return [];
+    if (!displayedTeam) return [];
     const rows = sharedRecords.pitchingSlots || [];
     return rows.filter((slot: any) =>
-      slot.teamId?.toLowerCase() === activeTeam.teamId.toLowerCase() ||
-      slot.teamLabel?.toLowerCase() === activeTeam.teamName.toLowerCase()
+      slot.teamId?.toLowerCase() === displayedTeam.teamId.toLowerCase() ||
+      slot.teamId?.toLowerCase() === displayedTeam.registrationId.toLowerCase() ||
+      slot.teamLabel?.toLowerCase() === displayedTeam.teamName.toLowerCase()
     );
-  }, [activeTeam, sharedRecords.pitchingSlots]);
+  }, [displayedTeam, sharedRecords.pitchingSlots]);
 
   const assignedVolunteer = useMemo(() => {
-    if (!activeTeam) return null;
+    if (!displayedTeam) return null;
     const people = sharedRecords.people || [];
     const found = people.find((person: any) =>
       person.directoryType === 'Volunteer' &&
-      (person.id === activeTeam.assignedVolunteerId || person.code === activeTeam.assignedVolunteerId)
+      (person.id === displayedTeam.assignedVolunteerId || person.code === displayedTeam.assignedVolunteerId)
     );
     if (found) return {
       id: found.id, volunteerId: found.code, name: found.name,
@@ -378,8 +380,8 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
       college: found.college, department: found.department, contactPhone: found.phone,
       contactEmail: found.email, linkedin: found.linkedin || '', stationLocation: found.location,
     };
-    return VOLUNTEERS_BY_ID[activeTeam.assignedVolunteerId] ?? null;
-  }, [activeTeam, sharedRecords.people]);
+    return VOLUNTEERS_BY_ID[displayedTeam.assignedVolunteerId] ?? null;
+  }, [displayedTeam, sharedRecords.people]);
 
 
   const tunnelItems: CorridorItem[] = useMemo(
@@ -508,14 +510,14 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         )}
         {openSectionId === 'food-coupons' && (
           <FoodCouponsSection
-            team={activeTeam}
+            team={displayedTeam}
             coupons={coupons}
           />
         )}
         {openSectionId === 'pitching-slots' && (
           <PitchingSlotsSection
             team={activeTeam}
-            slots={sharedPitchingSlots.length ? sharedPitchingSlots : buildPitchingQueueForTeam(activeTeam)}
+            slots={sharedRecords.pitchingSlots?.length ? sharedPitchingSlots : buildPitchingQueueForTeam(displayedTeam)}
           />
         )}
         {openSectionId === 'judges-panel' && (
@@ -526,7 +528,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         )}
         {openSectionId === 'assigned-volunteers' && (
           <AssignedVolunteersSection
-            team={activeTeam}
+            team={displayedTeam}
             volunteer={assignedVolunteer}
           />
         )}

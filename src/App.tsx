@@ -41,6 +41,7 @@ import type {
   EventMetaConfig,
   OrganisingMember,
   ParticipantTeam,
+  ParticipantLunchCoupon,
   SectionId,
 } from './types/portal';
 
@@ -236,6 +237,9 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
   const isIndividualProfile = Boolean(initialTeamSlug);
   const [finalistTeams, setFinalistTeams] = useState<ParticipantTeam[]>([]);
   const [sharedRecords, setSharedRecords] = useState<Record<string, any[]>>({});
+  const [participantCoupons, setParticipantCoupons] = useState<ParticipantLunchCoupon[]>([]);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState('');
   const [portalState, setPortalState] = useState<PersistedPortalState>(loadInitialState);
   // Every route loads the complete original website experience.
   // The finalist slug only changes the data shown inside Team Details.
@@ -400,6 +404,39 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
     ) ?? null;
   }, [finalistTeams, initialTeamSlug]);
   const displayedTeam = isIndividualProfile ? finalistProfileTeam : activeTeam;
+
+  useEffect(() => {
+    let active = true;
+    if (!isIndividualProfile || !displayedTeam?.profileKey) {
+      setParticipantCoupons([]);
+      setCouponLoading(false);
+      setCouponError('');
+      return;
+    }
+    setCouponLoading(true);
+    setCouponError('');
+    fetch(`${SUPABASE_URL}/functions/v1/ignite-food-coupons`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'participant-coupons', teamSlug: displayedTeam.profileKey }),
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not load lunch coupons.');
+        return result;
+      })
+      .then((result) => {
+        if (active) setParticipantCoupons(Array.isArray(result.coupons) ? result.coupons : []);
+      })
+      .catch((error) => {
+        if (active) setCouponError(error instanceof Error ? error.message : 'Could not load lunch coupons.');
+      })
+      .finally(() => {
+        if (active) setCouponLoading(false);
+      });
+    return () => { active = false; };
+  }, [isIndividualProfile, displayedTeam?.profileKey]);
 
   const coupons = useMemo(() => {
     if (!displayedTeam) return [];
@@ -621,6 +658,9 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
           <FoodCouponsSection
             team={displayedTeam}
             coupons={coupons}
+            participantCoupons={isIndividualProfile ? participantCoupons : undefined}
+            couponsLoading={couponLoading}
+            couponError={couponError}
           />
         )}
         {openSectionId === 'pitching-slots' && (

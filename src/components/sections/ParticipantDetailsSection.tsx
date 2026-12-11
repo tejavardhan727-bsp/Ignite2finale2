@@ -1,9 +1,8 @@
 import React from 'react';
 import {
+  CheckCircle2,
+  Clock,
   ExternalLink,
-  Linkedin,
-  Mail,
-  Phone,
   SlidersHorizontal,
 } from 'lucide-react';
 import type { ParticipantTeam } from '../../types/portal';
@@ -82,6 +81,63 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
           </button>
         )}
       </div>
+
+      {/* Registration & Check-In Status Section */}
+      <section
+        aria-label="Registration Status"
+        className="rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/85 p-5 shadow-[0_10px_30px_rgba(26,127,191,0.14)] backdrop-blur-[2px] sm:p-6"
+      >
+        <div className="font-eyebrow text-xs font-bold tracking-[0.18em] text-[#00F0FF] uppercase sm:text-[13px]">
+          Registration Status
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:items-center">
+          <div className="flex items-start gap-3.5">
+            {team.checkedIn ? (
+              <CheckCircle2
+                className="mt-0.5 h-6 w-6 shrink-0 text-[#34D399]"
+                aria-hidden="true"
+              />
+            ) : (
+              <Clock
+                className="mt-0.5 h-6 w-6 shrink-0 text-[#FBBF24]"
+                aria-hidden="true"
+              />
+            )}
+            <div>
+              <div className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase">
+                Check-In Status
+              </div>
+              <div
+                className={`mt-1 font-heading text-2xl font-semibold tracking-wide uppercase sm:text-[26px] ${
+                  team.checkedIn ? 'text-[#34D399]' : 'text-[#FBBF24]'
+                }`}
+              >
+                {team.checkedIn ? 'Checked In' : 'Not Checked In'}
+              </div>
+              <p className="mt-1 font-sans text-xs leading-relaxed text-[#DEFFFE]/75 sm:text-sm">
+                {team.checkedIn
+                  ? 'On-site team registration and ID verification completed.'
+                  : 'Pending on-site check-in at the AICTE IDEA Lab registration desk.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="border-t border-[#3F5781]/35 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+            <div className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase">
+              Registration Standing
+            </div>
+            <div className="mt-1 font-heading text-xl font-semibold tracking-wide text-[#FFFFFF] uppercase sm:text-2xl">
+              {team.registrationStatus || 'Confirmed Finalist'}
+            </div>
+            {team.registrationId && (
+              <div className="font-eyebrow mt-1 text-xs font-semibold tracking-wider text-[#DEFFFE]/70 uppercase">
+                ID: {team.registrationId}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Problem Statement & Core Team Metadata (College + Track) */}
       <div className="space-y-6">

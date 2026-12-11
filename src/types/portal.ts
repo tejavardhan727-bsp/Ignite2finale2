@@ -40,6 +40,7 @@ export interface ParticipantTeam {
   department: string;
   track: string;
   registrationStatus: 'Confirmed Finalist' | 'Verification Pending' | 'Check-In Required';
+  checkedIn?: boolean;
   projectTitle: string;
   projectAbstract: string;
   members: TeamMember[];

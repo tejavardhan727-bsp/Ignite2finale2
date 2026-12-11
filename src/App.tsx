@@ -82,6 +82,7 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
     team_name: string;
     registration_id?: string;
     registration_status?: ParticipantTeam['registrationStatus'];
+    checked_in?: boolean;
     college_name?: string;
     track?: string;
     project_title?: string;
@@ -124,6 +125,7 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
       department: row.track || '',
       track: row.track || '',
       registrationStatus: row.registration_status || 'Confirmed Finalist',
+      checkedIn: Boolean(row.checked_in),
       projectTitle: row.project_title || row.problem_statement || 'Project details',
       projectAbstract: projectParts.join('\n\n'),
       members,

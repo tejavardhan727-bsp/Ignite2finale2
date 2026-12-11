@@ -166,8 +166,9 @@ function loadInitialState(): PersistedPortalState {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedPortalState>;
       return {
-        activeProfileKey: parsed.activeProfileKey ?? SAMPLE_TEAMS[0].profileKey,
-        teams: parsed.teams?.length ? parsed.teams : SAMPLE_TEAMS,
+        // Keep the legacy portal's editable team state separate from finalist directory data.
+        activeProfileKey: SAMPLE_TEAMS[0].profileKey,
+        teams: SAMPLE_TEAMS,
         eventConfig: parsed.eventConfig ?? DEFAULT_EVENT_CONFIG,
         redeemedCoupons: parsed.redeemedCoupons ?? {},
         couponDiets: parsed.couponDiets ?? {},

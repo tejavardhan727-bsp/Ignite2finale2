@@ -49,6 +49,19 @@ const STORAGE_KEY = 'ignite_2_portal_state_v3';
 const SUPABASE_URL = 'https://iwyvxvnazpabhixogcks.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_7gwQdjQA-kiqJctUj0ZuhQ_uw-q9do8';
 
+async function fetchAdminPortalRecords(): Promise<Record<string, any[]>> {
+  const query = new URLSearchParams({ select: 'module,record_key,payload', module: 'neq.auditLogs' });
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/admin_records?${query.toString()}`, {
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+  });
+  if (!response.ok) throw new Error('Could not load shared portal updates (HTTP ' + response.status + ').');
+  const rows: Array<{ module: string; payload: any }> = await response.json();
+  return rows.reduce((acc, row) => {
+    (acc[row.module] ??= []).push(row.payload);
+    return acc;
+  }, {} as Record<string, any[]>);
+}
+
 async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
   const query = new URLSearchParams({ select: '*,finalist_members(*)', order: 'display_order.asc,team_name.asc' });
   const response = await fetch(SUPABASE_URL + '/rest/v1/finalist_teams?' + query.toString(), {
@@ -77,8 +90,8 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
     return {
       profileKey: row.team_slug,
       profileLabel: row.team_name,
-      teamId: row.id,
-      registrationId: '',
+      teamId: row.registration_id || row.team_slug || row.id,
+      registrationId: row.registration_id || '',
       teamName: row.team_name,
       college: row.college_name || '',
       department: row.track || '',
@@ -192,6 +205,7 @@ function loadInitialState(): PersistedPortalState {
 function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
   const isIndividualProfile = Boolean(initialTeamSlug);
   const [finalistTeams, setFinalistTeams] = useState<ParticipantTeam[]>([]);
+  const [sharedRecords, setSharedRecords] = useState<Record<string, any[]>>({});
   const [portalState, setPortalState] = useState<PersistedPortalState>(loadInitialState);
   // Every route loads the complete original website experience.
   // The finalist slug only changes the data shown inside Team Details.
@@ -235,15 +249,21 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
   useEffect(() => {
     let active = true;
-    fetchFinalistTeams()
-      .then((teams) => {
-        if (active) setFinalistTeams(teams);
-      })
-      .catch((error) => {
-        if (active) console.error('Finalist data load failed:', error);
-      });
+    const refreshSharedPortal = async () => {
+      try {
+        const [teams, records] = await Promise.all([fetchFinalistTeams(), fetchAdminPortalRecords()]);
+        if (!active) return;
+        setFinalistTeams((previous) => JSON.stringify(previous) === JSON.stringify(teams) ? previous : teams);
+        setSharedRecords((previous) => JSON.stringify(previous) === JSON.stringify(records) ? previous : records);
+      } catch (error) {
+        if (active) console.error('Shared portal refresh failed:', error);
+      }
+    };
+    void refreshSharedPortal();
+    const interval = window.setInterval(() => void refreshSharedPortal(), 8000);
     return () => {
       active = false;
+      window.clearInterval(interval);
     };
   }, []);
 
@@ -255,6 +275,36 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
     }
   }, [portalState]);
 
+
+  // Supabase admin_records is the shared source for all operational modules.
+  const sharedTimeline = useMemo(() => (sharedRecords.timeline?.length ? sharedRecords.timeline : DEFAULT_TIMELINE), [sharedRecords.timeline]);
+  const sharedAnnouncements = useMemo(() => (sharedRecords.announcements?.length
+    ? sharedRecords.announcements.map((item: any) => ({
+        id: item.id, title: item.title, category: item.category,
+        timestamp: item.timestampLabel || item.timestamp || '',
+        priority: item.priority, author: item.author, body: item.body, actionNote: item.actionNote,
+      }))
+    : DEFAULT_ANNOUNCEMENTS), [sharedRecords.announcements]);
+  const sharedEventConfig = useMemo(() => ({
+    ...DEFAULT_EVENT_CONFIG,
+    ...(sharedRecords.eventConfig?.[0] || {}),
+  }), [sharedRecords.eventConfig]);
+  const sharedJudges = useMemo(() => (sharedRecords.people || [])
+    .filter((person: any) => person.directoryType === 'Judge')
+    .map((person: any) => ({
+      id: person.id, seatCode: person.code, name: person.name,
+      designation: person.roleTitle, department: person.department, college: person.college,
+      phone: person.phone, email: person.email, linkedin: person.linkedin || '',
+    })), [sharedRecords.people]);
+  const sharedOrganisingTeam = useMemo(() => (sharedRecords.people || [])
+    .filter((person: any) => person.directoryType !== 'Judge')
+    .map((person: any) => ({
+      id: person.id, name: person.name, role: person.roleTitle,
+      group: person.directoryType === 'Volunteer' ? 'Volunteer' : 'Organising Team',
+      category: person.category, department: person.department, college: person.college,
+      phone: person.phone, email: person.email, linkedin: person.linkedin || '',
+      location: person.location, priority: person.priority,
+    })), [sharedRecords.people]);
   const activeTeam: ParticipantTeam | null = useMemo(() => {
     if (portalState.activeProfileKey === 'empty-demo') return null;
     return (
@@ -276,6 +326,18 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
   const coupons = useMemo(() => {
     if (!activeTeam) return [];
+    if (sharedRecords.foodCoupons?.length) {
+      return sharedRecords.foodCoupons
+        .filter((coupon: any) =>
+          coupon.teamId?.toLowerCase() === activeTeam.teamId.toLowerCase() ||
+          coupon.teamName?.toLowerCase() === activeTeam.teamName.toLowerCase()
+        )
+        .map((coupon: any) => ({
+          ...coupon,
+          mealCategory: coupon.mealCategory || 'Finalist Lunch',
+          status: coupon.status || 'Available',
+        }));
+    }
     return buildCouponsForTeam(activeTeam).map((coupon) => {
       const redeemedAt = portalState.redeemedCoupons[coupon.id];
       return {
@@ -283,17 +345,33 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         ...(redeemedAt ? { status: 'Redeemed' as const, redeemedAt } : {}),
       };
     });
-  }, [activeTeam, portalState.redeemedCoupons]);
+  }, [activeTeam, portalState.redeemedCoupons, sharedRecords.foodCoupons]);
 
-  const pitchingSlots = useMemo(() => {
+  const sharedPitchingSlots = useMemo(() => {
     if (!activeTeam) return [];
-    return buildPitchingQueueForTeam(activeTeam);
-  }, [activeTeam]);
+    const rows = sharedRecords.pitchingSlots || [];
+    return rows.filter((slot: any) =>
+      slot.teamId?.toLowerCase() === activeTeam.teamId.toLowerCase() ||
+      slot.teamLabel?.toLowerCase() === activeTeam.teamName.toLowerCase()
+    );
+  }, [activeTeam, sharedRecords.pitchingSlots]);
 
   const assignedVolunteer = useMemo(() => {
     if (!activeTeam) return null;
+    const people = sharedRecords.people || [];
+    const found = people.find((person: any) =>
+      person.directoryType === 'Volunteer' &&
+      (person.id === activeTeam.assignedVolunteerId || person.code === activeTeam.assignedVolunteerId)
+    );
+    if (found) return {
+      id: found.id, volunteerId: found.code, name: found.name,
+      assignedTeamId: found.assignedTeamId, assignedTeamName: found.assignedTeamName,
+      college: found.college, department: found.department, contactPhone: found.phone,
+      contactEmail: found.email, linkedin: found.linkedin || '', stationLocation: found.location,
+    };
     return VOLUNTEERS_BY_ID[activeTeam.assignedVolunteerId] ?? null;
-  }, [activeTeam]);
+  }, [activeTeam, sharedRecords.people]);
+
 
   const tunnelItems: CorridorItem[] = useMemo(
     () =>
@@ -354,7 +432,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
           activeSectionId={activeHeaderSectionId}
           isAtEntry={isAtTunnelEntry}
           isExploring={false}
-          announcements={DEFAULT_ANNOUNCEMENTS}
+          announcements={sharedAnnouncements}
           audioActive={audioActive}
           onToggleAudio={handleToggleAudio}
           onGoHome={handleGoHome}
@@ -415,8 +493,8 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         )}
         {openSectionId === 'event-timeline' && (
           <EventTimelineSection
-            events={DEFAULT_TIMELINE}
-            eventConfig={portalState.eventConfig}
+            events={sharedTimeline}
+            eventConfig={sharedEventConfig}
           />
         )}
         {openSectionId === 'food-coupons' && (
@@ -428,14 +506,14 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         {openSectionId === 'pitching-slots' && (
           <PitchingSlotsSection
             team={activeTeam}
-            slots={pitchingSlots}
+            slots={sharedPitchingSlots.length ? sharedPitchingSlots : buildPitchingQueueForTeam(activeTeam)}
           />
         )}
         {openSectionId === 'judges-panel' && (
-          <JudgesPanelSection judges={JUDGES_PANEL} />
+          <JudgesPanelSection judges={sharedJudges.length ? sharedJudges : JUDGES_PANEL} />
         )}
         {openSectionId === 'help-desk' && (
-          <HelpDeskSection organisingTeam={ORGANISING_TEAM} />
+          <HelpDeskSection organisingTeam={sharedOrganisingTeam.length ? sharedOrganisingTeam : ORGANISING_TEAM} />
         )}
         {openSectionId === 'assigned-volunteers' && (
           <AssignedVolunteersSection

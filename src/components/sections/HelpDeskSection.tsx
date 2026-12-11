@@ -1,56 +1,49 @@
 import React from 'react';
-import {
-  Building2,
-  ExternalLink,
-  GraduationCap,
-  Linkedin,
-  Mail,
-  MapPin,
-  UserRound,
-  Users,
-} from 'lucide-react';
+import { Users } from 'lucide-react';
 import type { OrganisingMember } from '../../types/portal';
 
 interface HelpDeskSectionProps {
   organisingTeam: OrganisingMember[];
 }
 
-const GROUP_ORDER: Array<'Faculty' | 'Organising Team' | 'Volunteer'> = [
+const GROUP_ORDER: Array<'Faculty' | 'Organising Team'> = [
   'Faculty',
   'Organising Team',
-  'Volunteer',
 ];
 
-const GROUP_LABELS: Record<'Faculty' | 'Organising Team' | 'Volunteer', string> = {
+const GROUP_LABELS: Record<'Faculty' | 'Organising Team', string> = {
   Faculty: 'Faculty Coordinators',
   'Organising Team': 'Organising Team',
-  Volunteer: 'Volunteers',
 };
 
 export const HelpDeskSection: React.FC<HelpDeskSectionProps> = ({ organisingTeam }) => {
+  const visibleMembers = organisingTeam.filter(
+    (m) => m.group === 'Faculty' || m.group === 'Organising Team'
+  );
+
   return (
     <div className="space-y-10">
       <div className="flex flex-col justify-between gap-3 border-b border-[#3F5781]/45 pb-5 sm:flex-row sm:items-end">
         <div className="space-y-1.5">
           <div className="font-eyebrow flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-[#00F0FF] uppercase sm:text-[13px]">
             <Users className="h-4 w-4" aria-hidden="true" />
-            <span>Total Organising Team</span>
+            <span>Help Desk</span>
           </div>
           <h2 className="font-display text-4xl tracking-wide text-[#FFFFFF] uppercase [text-shadow:0_0_22px_rgba(0,240,255,0.35)] sm:text-5xl">
-            Faculty · Organising Team · Volunteers
+            Faculty Coordinators &amp; Organising Team
           </h2>
         </div>
         <span className="font-eyebrow text-xs font-bold tabular-nums text-[#44CCFF] uppercase">
-          {organisingTeam.length} Members
+          {visibleMembers.length} Members
         </span>
       </div>
 
       {GROUP_ORDER.map((groupKey) => {
-        const members = organisingTeam.filter((m) => (m.group ?? 'Organising Team') === groupKey);
+        const members = visibleMembers.filter((m) => m.group === groupKey);
         if (members.length === 0) return null;
 
         return (
-          <section key={groupKey} className="space-y-4">
+          <section key={groupKey} className="space-y-5">
             <div className="flex items-baseline justify-between border-b border-[#3F5781]/35 pb-2.5">
               <h3 className="font-heading text-2xl font-semibold text-[#FFFFFF] uppercase sm:text-3xl">
                 {GROUP_LABELS[groupKey]}
@@ -60,90 +53,36 @@ export const HelpDeskSection: React.FC<HelpDeskSectionProps> = ({ organisingTeam
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {members.map((member) => (
                 <article
                   key={member.id}
-                  className="flex flex-col justify-between rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/86 p-5 shadow-[0_12px_34px_rgba(26,127,191,0.16)] backdrop-blur-[2px] transition-colors hover:border-[#00F0FF]"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/86 shadow-[0_12px_34px_rgba(26,127,191,0.16)] backdrop-blur-[2px] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#00F0FF] hover:shadow-[0_14px_38px_rgba(0,240,255,0.22)]"
                 >
-                  <div className="space-y-4">
-                    <div className="font-eyebrow flex items-center justify-between gap-2 text-xs font-bold tracking-wider uppercase">
-                      <span className="text-[#00F0FF]">{member.category}</span>
-                      <span className="text-[#44CCFF]">{groupKey}</span>
-                    </div>
-
-                    {/* Member Identity Row with Dedicated Photo Position */}
-                    <div className="flex items-center gap-3.5">
-                      <div className="relative flex h-16 w-16 shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border border-[#44CCFF]/55 bg-gradient-to-b from-[#1A7FBF]/25 to-[#000000]">
-                        {member.photoSrc ? (
-                          <img
-                            src={member.photoSrc}
-                            alt={`${member.name} portrait`}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <>
-                            <UserRound className="h-7 w-7 text-[#00F0FF]" aria-hidden="true" />
-                            <span className="font-eyebrow mt-0.5 text-[8px] font-bold tracking-widest text-[#DEFFFE]/75 uppercase">
-                              Photo
-                            </span>
-                          </>
-                        )}
-                      </div>
-
-                      <div className="min-w-0">
-                        <h4 className="font-heading truncate text-xl font-semibold text-[#FFFFFF] uppercase sm:text-2xl">
-                          {member.name}
-                        </h4>
-                        <div className="mt-0.5 font-sans text-sm font-semibold text-[#44CCFF]">
-                          {member.role}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5 border-t border-[#3F5781]/35 pt-3 text-xs text-[#DEFFFE]/88">
-                      <div className="flex items-start gap-2">
-                        <GraduationCap
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00F0FF]"
-                          aria-hidden="true"
-                        />
-                        <span>{member.department}</span>
-                      </div>
-                      <div className="flex items-start gap-2">
-                        <Building2
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00F0FF]"
-                          aria-hidden="true"
-                        />
-                        <span>{member.college}</span>
-                      </div>
-                      <div className="flex items-start gap-2">
-                        <MapPin
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00F0FF]"
-                          aria-hidden="true"
-                        />
-                        <span>{member.location}</span>
-                      </div>
-                    </div>
+                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_42%,rgba(26,127,191,0.28)_0%,rgba(6,16,32,0.88)_68%,rgba(0,0,0,0.96)_100%)]">
+                    <div
+                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(0,240,255,0.14),transparent_65%)] opacity-70 transition-opacity duration-300 group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
+                    <img
+                      src={member.photoSrc}
+                      alt={member.name}
+                      loading="lazy"
+                      className="relative z-10 h-full w-full object-contain object-bottom transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-8 bg-gradient-to-t from-[#000000]/90 to-transparent"
+                      aria-hidden="true"
+                    />
                   </div>
 
-                  <div className="mt-4 space-y-2 border-t border-[#3F5781]/35 pt-4 text-xs text-[#DEFFFE]/90">
-                    <a
-                      href={`mailto:${member.email}`}
-                      className="font-eyebrow flex items-center gap-2 font-semibold transition-colors hover:text-[#00F0FF]"
-                    >
-                      <Mail className="h-3.5 w-3.5 shrink-0 text-[#44CCFF]" aria-hidden="true" />
-                      <span className="truncate">{member.email}</span>
-                    </a>
-                    <a
-                      href={member.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-eyebrow inline-flex items-center gap-2 font-semibold text-[#44CCFF] transition-colors hover:text-[#00F0FF]"
-                    >
-                      <Linkedin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>LinkedIn Profile</span>
-                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    </a>
+                  <div className="flex flex-1 flex-col justify-center border-t border-[#1A7FBF]/40 px-3.5 py-3 text-center">
+                    <h4 className="font-heading text-base leading-tight font-semibold tracking-wide text-[#FFFFFF] uppercase sm:text-lg">
+                      {member.name}
+                    </h4>
+                    <p className="font-eyebrow mt-1 text-[11px] font-bold tracking-[0.12em] text-[#44CCFF] uppercase">
+                      {member.role}
+                    </p>
                   </div>
                 </article>
               ))}

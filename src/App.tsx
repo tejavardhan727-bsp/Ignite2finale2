@@ -67,12 +67,31 @@ async function fetchAdminPortalRecords(): Promise<Record<string, any[]>> {
 }
 
 async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
+  interface SupabaseMemberRow {
+    id: string;
+    member_name: string;
+    member_role?: string;
+    linkedin_url?: string;
+    display_order?: number;
+  }
+  interface SupabaseTeamRow {
+    id: string;
+    team_slug: string;
+    team_name: string;
+    college_name?: string;
+    track?: string;
+    project_title?: string;
+    problem_statement?: string;
+    project_summary?: string;
+    proposed_solution?: string;
+    finalist_members?: SupabaseMemberRow[];
+  }
   const query = new URLSearchParams({ select: '*,finalist_members(*)', order: 'display_order.asc,team_name.asc' });
   const response = await fetch(SUPABASE_URL + '/rest/v1/finalist_teams?' + query.toString(), {
     headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
   });
   if (!response.ok) throw new Error('Could not load finalist teams (HTTP ' + response.status + ').');
-  const rows = await response.json();
+  const rows = (await response.json()) as SupabaseTeamRow[];
   return rows.map((row) => {
     const members = [...(row.finalist_members || [])]
       .sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999))

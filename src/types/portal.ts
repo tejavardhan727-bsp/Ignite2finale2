@@ -108,16 +108,8 @@ export interface OrganisingMember {
   id: string;
   name: string;
   role: string;
-  group?: 'Faculty' | 'Organising Team' | 'Volunteer';
-  category: 'Event Coordination' | 'Technical Operations' | 'Registration Desk' | 'Hospitality & Meals' | 'Volunteers & Stage' | 'Emergency & Safety';
-  department: string;
-  college: string;
-  phone: string;
-  email: string;
-  linkedin: string;
-  location: string;
-  photoSrc?: string;
-  priority?: boolean;
+  group: 'Faculty' | 'Organising Team';
+  photoSrc: string;
 }
 
 export interface HelpDeskContact {

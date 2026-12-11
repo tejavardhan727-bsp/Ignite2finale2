@@ -1,12 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Download, QrCode } from 'lucide-react';
 import type { FoodCoupon, ParticipantTeam } from '../../types/portal';
-import { buildCouponSvgDataUrl, generateCouponQrMatrix } from '../../utils/qrGenerator';
+import { downloadDoomFoodCouponPng, generateCouponQrMatrix } from '../../utils/qrGenerator';
 
 interface FoodCouponsSectionProps {
   team: ParticipantTeam | null;
   coupons: FoodCoupon[];
-  onChangeDiet: (couponId: string, dietType: 'Veg' | 'Non-Veg') => void;
 }
 
 const CouponQrSvg: React.FC<{ payload: string; label: string }> = ({ payload, label }) => {
@@ -44,17 +43,24 @@ const CouponQrSvg: React.FC<{ payload: string; label: string }> = ({ payload, la
 export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
   team,
   coupons,
-  onChangeDiet,
 }) => {
-  const handleDownloadQr = (coupon: FoodCoupon) => {
-    const payload = `IGNITE2.0|${coupon.participantName}|${coupon.dietType}|${coupon.couponCode}`;
-    const dataUrl = buildCouponSvgDataUrl(payload);
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = `${coupon.participantName.replace(/\s+/g, '_')}_${coupon.dietType}_Lunch_QR.svg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownloadCoupon = async (coupon: FoodCoupon) => {
+    if (!team || downloadingId === coupon.id) return;
+    setDownloadingId(coupon.id);
+    try {
+      const payload = `IGNITE2.0|${coupon.participantName}|${coupon.dietType}|${coupon.couponCode}`;
+      await downloadDoomFoodCouponPng({
+        couponCode: coupon.couponCode,
+        participantName: coupon.participantName,
+        teamName: team.teamName,
+        dietType: coupon.dietType,
+        payload,
+      });
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   if (!team || coupons.length === 0) {
@@ -73,74 +79,62 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
       {coupons.slice(0, 4).map((coupon) => {
         const isVeg = coupon.dietType === 'Veg';
         const payload = `IGNITE2.0|${coupon.participantName}|${coupon.dietType}|${coupon.couponCode}`;
+        const isBusy = downloadingId === coupon.id;
 
         return (
           <article
             key={coupon.id}
-            className={`flex flex-col justify-between gap-6 rounded-xl border-2 p-6 backdrop-blur-[2px] transition-colors sm:flex-row sm:items-center ${
+            className={`relative flex flex-col justify-between gap-5 overflow-hidden rounded-xl border-2 p-5 backdrop-blur-[2px] transition-colors sm:flex-row sm:items-center sm:p-6 ${
               isVeg
-                ? 'border-[#16A34A]/70 bg-[#072617]/92 shadow-[0_14px_36px_rgba(22,163,74,0.22)]'
-                : 'border-[#DC2626]/70 bg-[#2C0B10]/92 shadow-[0_14px_36px_rgba(220,38,38,0.22)]'
+                ? 'border-[#16A34A]/75 bg-[#072617]/92 shadow-[0_14px_36px_rgba(22,163,74,0.22)]'
+                : 'border-[#DC2626]/75 bg-[#2C0B10]/92 shadow-[0_14px_36px_rgba(220,38,38,0.22)]'
             }`}
           >
-            {/* Left Details: Veg/Non-Veg Label + Member Name + Selector + Download QR */}
-            <div className="min-w-0 flex-1 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className={`inline-block h-3 w-3 rounded-xs border ${
-                    isVeg
-                      ? 'border-[#4ADE80] bg-[#16A34A]'
-                      : 'border-[#F87171] bg-[#DC2626]'
-                  }`}
+            {/* Left Details: Dr. Doom Throne Emblem + Assigned Meal Type + Participant Name + Download Coupon */}
+            <div className="min-w-0 flex-1 space-y-3.5">
+              <div className="flex items-center gap-3">
+                <img
+                  src="/assets/aistudio/image_d2d99cda.png"
+                  alt="Dr. Doom Doomsday Throne"
+                  className="h-12 w-10 shrink-0 rounded-md border border-[#D8A74A]/70 object-cover object-top shadow-md"
                 />
-                <span
-                  className={`font-eyebrow text-xs font-bold tracking-[0.18em] uppercase ${
-                    isVeg ? 'text-[#4ADE80]' : 'text-[#FCA5A5]'
-                  }`}
-                >
-                  {isVeg ? 'Veg Lunch Coupon' : 'Non-Veg Lunch Coupon'}
-                </span>
+                <div className="min-w-0">
+                  <div className="font-eyebrow text-[10px] font-bold tracking-[0.2em] text-[#D8A74A] uppercase">
+                    IGNITE 2.0 · FOOD COUPON
+                  </div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block h-3 w-3 shrink-0 rounded-xs border ${
+                        isVeg
+                          ? 'border-[#4ADE80] bg-[#16A34A]'
+                          : 'border-[#F87171] bg-[#DC2626]'
+                      }`}
+                    />
+                    <span
+                      className={`font-eyebrow text-xs font-bold tracking-[0.16em] uppercase ${
+                        isVeg ? 'text-[#4ADE80]' : 'text-[#FCA5A5]'
+                      }`}
+                    >
+                      {isVeg ? 'Veg Lunch Coupon' : 'Non-Veg Lunch Coupon'}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               <h3 className="font-heading truncate text-2xl font-semibold text-[#FFFFFF] uppercase sm:text-3xl">
                 {coupon.participantName}
               </h3>
 
-              {/* Veg / Non-Veg Coupon Preference Switcher */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onChangeDiet(coupon.id, 'Veg')}
-                  className={`cursor-pointer rounded-md border px-3 py-1.5 font-sans text-xs font-semibold transition-colors ${
-                    isVeg
-                      ? 'border-[#4ADE80] bg-[#16A34A] text-[#000000]'
-                      : 'border-white/20 bg-black/40 text-[#DEFFFE]/75 hover:border-[#4ADE80]/60'
-                  }`}
-                >
-                  Veg
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeDiet(coupon.id, 'Non-Veg')}
-                  className={`cursor-pointer rounded-md border px-3 py-1.5 font-sans text-xs font-semibold transition-colors ${
-                    !isVeg
-                      ? 'border-[#F87171] bg-[#DC2626] text-[#FFFFFF]'
-                      : 'border-white/20 bg-black/40 text-[#DEFFFE]/75 hover:border-[#F87171]/60'
-                  }`}
-                >
-                  Non-Veg
-                </button>
-              </div>
-
               <div className="pt-1">
                 <button
                   type="button"
-                  onClick={() => handleDownloadQr(coupon)}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#00F0FF]/70 bg-[#000000]/75 px-4 py-2 font-sans text-xs font-semibold tracking-wider text-[#DEFFFE] uppercase transition-colors hover:bg-[#00F0FF] hover:text-[#000000] sm:text-[13px]"
+                  disabled={isBusy}
+                  onClick={() => handleDownloadCoupon(coupon)}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#D8A74A]/80 bg-[#000000]/80 px-4 py-2.5 font-sans text-xs font-semibold tracking-wider text-[#F7F5EE] uppercase transition-colors hover:border-[#00F0FF] hover:bg-[#00F0FF] hover:text-[#000000] disabled:cursor-wait disabled:opacity-60 sm:text-[13px]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Download QR</span>
+                  <span>{isBusy ? 'Preparing Coupon...' : 'Download Coupon'}</span>
                 </button>
               </div>
             </div>

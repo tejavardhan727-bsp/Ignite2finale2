@@ -47,11 +47,7 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
       ) {
         return true;
       }
-      return team.members.some(
-        (m) =>
-          m.name.toLowerCase().includes(q) ||
-          m.department.toLowerCase().includes(q)
-      );
+      return team.members.some((m) => m.name.toLowerCase().includes(q));
     });
   }, [searchQuery, indexedTeams]);
 
@@ -198,16 +194,9 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                                 <span className="font-eyebrow text-xs font-bold tabular-nums text-[#00F0FF]">
                                   0{mIdx + 1}
                                 </span>
-                                <div>
-                                  <h5 className="font-heading text-lg font-semibold text-[#FFFFFF] uppercase sm:text-xl">
-                                    {member.name}
-                                  </h5>
-                                  {member.department && (
-                                    <div className="mt-0.5 font-sans text-xs text-[#44CCFF] sm:text-sm">
-                                      {member.department}
-                                    </div>
-                                  )}
-                                </div>
+                                <h5 className="font-heading text-lg font-semibold text-[#FFFFFF] uppercase sm:text-xl">
+                                  {member.name}
+                                </h5>
                               </div>
                               <span className="font-eyebrow shrink-0 text-[11px] font-bold tracking-wider text-[#00F0FF] uppercase">
                                 {member.isLeader ? 'Team Lead' : 'Member'}

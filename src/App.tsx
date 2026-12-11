@@ -202,15 +202,13 @@ export default function App() {
   const coupons = useMemo(() => {
     if (!activeTeam) return [];
     return buildCouponsForTeam(activeTeam).map((coupon) => {
-      const savedDiet = portalState.couponDiets[coupon.id];
       const redeemedAt = portalState.redeemedCoupons[coupon.id];
       return {
         ...coupon,
-        dietType: savedDiet ?? coupon.dietType,
         ...(redeemedAt ? { status: 'Redeemed' as const, redeemedAt } : {}),
       };
     });
-  }, [activeTeam, portalState.couponDiets, portalState.redeemedCoupons]);
+  }, [activeTeam, portalState.redeemedCoupons]);
 
   const pitchingSlots = useMemo(() => {
     if (!activeTeam) return [];
@@ -229,6 +227,7 @@ export default function App() {
         return {
           id: sec.id,
           title: sec.title,
+          shortTitle: sec.shortTitle,
           color: theme.accent,
           bgPrimary: theme.bgPrimary,
           bgSecondary: theme.bgSecondary,
@@ -269,16 +268,6 @@ export default function App() {
 
   const handleCloseDetails = () => {
     setExploringIndex(null);
-  };
-
-  const handleChangeCouponDiet = (couponId: string, dietType: 'Veg' | 'Non-Veg') => {
-    setPortalState((prev) => ({
-      ...prev,
-      couponDiets: {
-        ...prev.couponDiets,
-        [couponId]: dietType,
-      },
-    }));
   };
 
   return (
@@ -359,7 +348,6 @@ export default function App() {
           <FoodCouponsSection
             team={activeTeam}
             coupons={coupons}
-            onChangeDiet={handleChangeCouponDiet}
           />
         )}
         {openSectionId === 'pitching-slots' && (

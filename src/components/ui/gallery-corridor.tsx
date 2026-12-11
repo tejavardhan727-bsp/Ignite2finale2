@@ -41,6 +41,7 @@ import {
 export type CorridorItem = {
   id: string;
   title: string;
+  shortTitle?: string;
   color: string;
   bgPrimary?: string;
   bgSecondary?: string;
@@ -150,14 +151,14 @@ const PANEL_H = 2 * RING_CELL;
 const PANEL_COLS = 18;
 const PANEL_ROWS = 16;
 
-const START = 76.0; // First section square at t = 76.0 (first organiser at exact midpoint t = 38.0)
-const SPACING = 76.0; // Spacious gap between consecutive sections (76.0) and between logos & sections (38.0)
-const BACK = 6.2;
-const PROXIMITY_RANGE = 7.4;
-const ORG_BACK = 5.4;
-const ORG_PROXIMITY_RANGE = 6.4;
-const SETTLE_WINDOW = 7.2;
-const REVEAL_MAX_DZ = 14.8; // Strict horizon: hide upcoming/future items until user scrolls closer
+const START = 26.0; // Short entrance distance to first section square (college header at midpoint t = 13.0)
+const SPACING = 26.0; // Compact gap between consecutive sections (26.0) and between logos & sections (13.0)
+const BACK = 5.4;
+const PROXIMITY_RANGE = 4.6;
+const ORG_BACK = 4.6;
+const ORG_PROXIMITY_RANGE = 3.9;
+const SETTLE_WINDOW = 4.2;
+const REVEAL_MAX_DZ = 11.4; // Strict horizon: hide upcoming/future items until user scrolls closer
 const PATH_STEP = 0.25;
 
 // Balanced 5 cute Avengers cutouts spaced cleanly across the 7-section endless loop
@@ -1144,11 +1145,23 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
 
     const [active, setActive] = useState(0);
     const [presentedIndex, setPresentedIndex] = useState<number | null>(null);
+    const [upcomingIndex, setUpcomingIndex] = useState<number | null>(null);
     const [focusedOrganiser, setFocusedOrganiser] = useState<OrganiserPartner | null>(null);
     const [hoveringOrganiser, setHoveringOrganiser] = useState(false);
     const [squareExploreTopPct, setSquareExploreTopPct] = useState<number>(68);
     const [atEntry, setAtEntry] = useState(true);
     const [webglFallback, setWebglFallback] = useState(false);
+    const [scrollRatio, setScrollRatio] = useState(0);
+    const [scrollSignal, setScrollSignal] = useState<"down" | "up" | null>(null);
+    const scrollSignalTimerRef = useRef<number>(0);
+
+    const triggerScrollSignal = (dir: "down" | "up") => {
+      setScrollSignal(dir);
+      window.clearTimeout(scrollSignalTimerRef.current);
+      scrollSignalTimerRef.current = window.setTimeout(() => {
+        setScrollSignal(null);
+      }, 650);
+    };
 
     const itemsRef = useRef(items);
     itemsRef.current = items;
@@ -1210,6 +1223,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         let targetCamT = 0;
         let activeIdx2d = 0;
         let presentedIdx2d: number | null = null;
+        let upcomingIdx2d: number | null = null;
+        let scrollRatio2d = 0;
         let atEntry2d = true;
         let showReplay2d = true;
         let w = 1;
@@ -1228,7 +1243,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           clearTimeout(settleId);
           settleId = window.setTimeout(() => {
             if (disposed2d) return;
-            if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 6.2) {
+            if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 3.6) {
               targetCamT = COLLEGE_HEADER_STOP;
               return;
             }
@@ -1247,7 +1262,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         };
         const enterWithWarp2d = () => {
           clearTimeout(settleId);
-          targetCamT = 3.2;
+          targetCamT = 2.0;
         };
         const goToSection2d = (idx: number) => {
           clearTimeout(settleId);
@@ -1255,21 +1270,22 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         };
         const stepSection2d = (dir: 1 | -1) => {
           clearTimeout(settleId);
+          triggerScrollSignal(dir > 0 ? "down" : "up");
           if (dir === 1) {
-            if (targetCamT < COLLEGE_HEADER_STOP - 2.0) {
+            if (targetCamT < COLLEGE_HEADER_STOP - 1.6) {
               targetCamT = COLLEGE_HEADER_STOP;
               return;
             }
-            if (targetCamT < START - BACK - 4) {
+            if (targetCamT < START - BACK - 3.0) {
               targetCamT = stopTForSlot(0);
               return;
             }
           } else {
-            if (targetCamT > COLLEGE_HEADER_STOP + 2.0 && targetCamT <= stopTForSlot(0) + 2.0) {
+            if (targetCamT > COLLEGE_HEADER_STOP + 1.6 && targetCamT <= stopTForSlot(0) + 1.6) {
               targetCamT = COLLEGE_HEADER_STOP;
               return;
             }
-            if (targetCamT <= COLLEGE_HEADER_STOP + 2.0) {
+            if (targetCamT <= COLLEGE_HEADER_STOP + 1.6) {
               targetCamT = 0;
               return;
             }
@@ -1285,16 +1301,23 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           camT += (targetCamT - camT) * (1 - Math.exp(-dt * 6.5));
           phase += dt * 0.8 + (targetCamT - camT) * 0.08;
 
-          const nextAtEntry = camT < 6.0;
+          const nextAtEntry = camT < 3.4;
           if (nextAtEntry !== atEntry2d) {
             atEntry2d = nextAtEntry;
             setAtEntry(nextAtEntry);
             onAtEntryChangeRef.current?.(nextAtEntry);
           }
-          const nextReplay = camT < 11.0;
+          const nextReplay = camT < 6.0;
           if (nextReplay !== showReplay2d) {
             showReplay2d = nextReplay;
             onShowReplayChangeRef.current?.(nextReplay);
+          }
+
+          const loopLen2d = n * SPACING;
+          const nextRatio2d = (((camT - 2.0) % loopLen2d) + loopLen2d) % loopLen2d / loopLen2d;
+          if (Math.abs(nextRatio2d - scrollRatio2d) > 0.008) {
+            scrollRatio2d = nextRatio2d;
+            setScrollRatio(nextRatio2d);
           }
 
           const rawSlot = (camT + BACK - START) / SPACING;
@@ -1315,6 +1338,17 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           if (nextPresented !== presentedIdx2d) {
             presentedIdx2d = nextPresented;
             setPresentedIndex(nextPresented);
+          }
+
+          const nextSlotAhead = Math.max(0, Math.ceil((camT + BACK - START) / SPACING));
+          const dzNext2d = START + nextSlotAhead * SPACING - camT;
+          const nextUpcoming2d =
+            nextPresented === null && !nextAtEntry && dzNext2d > BACK + 0.6 && dzNext2d <= 12.2
+              ? ((nextSlotAhead % n) + n) % n
+              : null;
+          if (nextUpcoming2d !== upcomingIdx2d) {
+            upcomingIdx2d = nextUpcoming2d;
+            setUpcomingIndex(nextUpcoming2d);
           }
 
           if (ctx2d && !isExploringRef.current && !disableKeyboardRef.current) {
@@ -1392,7 +1426,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           if (!enteredRef.current || heroVisibleRef.current || isExploringRef.current || disableKeyboardRef.current) return;
           const delta = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
           e.preventDefault();
-          targetCamT = Math.max(0, targetCamT + delta * 0.045);
+          targetCamT = Math.max(0, targetCamT + delta * 0.026);
+          if (Math.abs(delta) > 1) triggerScrollSignal(delta >= 0 ? "down" : "up");
           scheduleSettle2d();
         };
 
@@ -1418,14 +1453,15 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           drag2d.moved = false;
         };
         const onMove2d = (e: PointerEvent) => {
-          if (drag2d.id !== e.pointerId || !e.buttons) return;
+          if (drag2d.id !== e.pointerId || (e.pointerType === "mouse" && !e.buttons)) return;
           const dy = e.clientY - drag2d.y;
           if (!drag2d.moved && Math.abs(dy) > 5) {
             drag2d.moved = true;
             canvas2d.setPointerCapture(e.pointerId);
           }
           if (!drag2d.moved) return;
-          targetCamT = Math.max(0, targetCamT - (dy * 42) / Math.max(h, 300));
+          targetCamT = Math.max(0, targetCamT - (dy * 28) / Math.max(h, 300));
+          if (Math.abs(dy) > 1) triggerScrollSignal(dy < 0 ? "down" : "up");
           drag2d.y = e.clientY;
         };
         const onUp2d = (e: PointerEvent) => {
@@ -1716,6 +1752,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
 
       let activeIdxLocal = 0;
       let presentedIdxLocal: number | null = null;
+      let upcomingIdxLocal: number | null = null;
+      let scrollRatioLocal = 0;
       let focusedOrgIdxLocal: number | null = null;
       let hoveredOrgIdxLocal: number | null = null;
       let exploreTopLocal = 68;
@@ -1760,7 +1798,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         clearTimeout(settleTimer);
         settleTimer = window.setTimeout(() => {
           if (disposed) return;
-          if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 6.2) {
+          if (Math.abs(targetCamT - COLLEGE_HEADER_STOP) <= 3.6) {
             targetCamT = COLLEGE_HEADER_STOP;
             return;
           }
@@ -1783,8 +1821,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         clearTimeout(settleTimer);
         setFocusedOrganiserIndex(null);
         warpBoost = 1.0;
-        // Glide cleanly into tunnel entrance so the P.E.S. College Header starts after a little scroll
-        targetCamT = 3.2;
+        // Glide cleanly into tunnel entrance so the P.E.S. College Header starts after a short scroll
+        targetCamT = 2.0;
       };
 
       const goToSection = (sectionIdx: number) => {
@@ -1799,21 +1837,22 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
       const stepSection = (dir: 1 | -1) => {
         clearTimeout(settleTimer);
         setFocusedOrganiserIndex(null);
+        triggerScrollSignal(dir > 0 ? "down" : "up");
         if (dir === 1) {
-          if (targetCamT < COLLEGE_HEADER_STOP - 2.0) {
+          if (targetCamT < COLLEGE_HEADER_STOP - 1.6) {
             targetCamT = COLLEGE_HEADER_STOP;
             return;
           }
-          if (targetCamT < START - BACK - 4) {
+          if (targetCamT < START - BACK - 3.0) {
             targetCamT = stopTForSlot(0);
             return;
           }
         } else {
-          if (targetCamT > COLLEGE_HEADER_STOP + 2.0 && targetCamT <= stopTForSlot(0) + 2.0) {
+          if (targetCamT > COLLEGE_HEADER_STOP + 1.6 && targetCamT <= stopTForSlot(0) + 1.6) {
             targetCamT = COLLEGE_HEADER_STOP;
             return;
           }
-          if (targetCamT <= COLLEGE_HEADER_STOP + 2.0) {
+          if (targetCamT <= COLLEGE_HEADER_STOP + 1.6) {
             targetCamT = 0;
             return;
           }
@@ -1919,16 +1958,23 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           scrollPhase += vel * dt * 0.45 + dt * 0.65;
         }
 
-        const nextAtEntry = camT < 6.0;
+        const nextAtEntry = camT < 3.4;
         if (nextAtEntry !== atEntryLocal) {
           atEntryLocal = nextAtEntry;
           setAtEntry(nextAtEntry);
           onAtEntryChangeRef.current?.(nextAtEntry);
         }
-        const nextShowReplay = camT < 11.0;
+        const nextShowReplay = camT < 6.0;
         if (nextShowReplay !== showReplayLocal) {
           showReplayLocal = nextShowReplay;
           onShowReplayChangeRef.current?.(nextShowReplay);
+        }
+
+        const loopSpanT = n * SPACING;
+        const nextRatioLocal = (((camT - 2.0) % loopSpanT) + loopSpanT) % loopSpanT / loopSpanT;
+        if (Math.abs(nextRatioLocal - scrollRatioLocal) > 0.008) {
+          scrollRatioLocal = nextRatioLocal;
+          setScrollRatio(nextRatioLocal);
         }
 
         syncRollingGeometry(camT);
@@ -2056,6 +2102,28 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         });
 
         const totalFocusK = Math.max(maxSectionK, maxOrgK);
+
+        // Upcoming square section preview cue strictly before square sections (never for organiser logos)
+        let bestUpcomingIdx: number | null = null;
+        if (
+          bestPresentedIdx === null &&
+          focusedOrgIdxLocal === null &&
+          !atEntryLocal &&
+          maxOrgK < 0.35
+        ) {
+          let bestUpcomingDz = Infinity;
+          pieces.forEach((pc) => {
+            const dz = pc.place.tc - camT;
+            if (dz > BACK + 0.6 && dz <= 12.2 && dz < bestUpcomingDz) {
+              bestUpcomingDz = dz;
+              bestUpcomingIdx = pc.index;
+            }
+          });
+        }
+        if (bestUpcomingIdx !== upcomingIdxLocal) {
+          upcomingIdxLocal = bestUpcomingIdx;
+          setUpcomingIndex(bestUpcomingIdx);
+        }
 
         // Update cute Avengers cutouts strictly inside local view horizon (no upcoming spoilers ahead)
         stickers.forEach((st) => {
@@ -2260,7 +2328,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) *
           (e.deltaMode === 1 ? 16 : 1);
         e.preventDefault();
-        targetCamT = Math.max(0, targetCamT + delta * 0.048);
+        targetCamT = Math.max(0, targetCamT + delta * 0.026);
+        if (Math.abs(delta) > 1) triggerScrollSignal(delta >= 0 ? "down" : "up");
         scheduleGentleSettle();
       };
 
@@ -2296,7 +2365,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
           return;
         }
 
-        if (drag.id === e.pointerId && e.buttons) {
+        if (drag.id === e.pointerId && (e.pointerType !== "mouse" || e.buttons)) {
           const dy = e.clientY - drag.y;
           if (!drag.moved && Math.abs(dy) > 5) {
             drag.moved = true;
@@ -2304,7 +2373,8 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
             canvas.setPointerCapture(e.pointerId);
           }
           if (!drag.moved) return;
-          targetCamT = Math.max(0, targetCamT - (dy * 54) / Math.max(h, 300));
+          targetCamT = Math.max(0, targetCamT - (dy * 28) / Math.max(h, 300));
+          if (Math.abs(dy) > 1) triggerScrollSignal(dy < 0 ? "down" : "up");
           drag.y = e.clientY;
           return;
         }
@@ -2438,6 +2508,7 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
         cancelAnimationFrame(frameId);
         clearTimeout(frameId);
         clearTimeout(settleTimer);
+        window.clearTimeout(scrollSignalTimerRef.current);
         api.current = null;
         resizeObserver.disconnect();
         intersection.disconnect();
@@ -2669,35 +2740,129 @@ export const GalleryCorridor = forwardRef<GalleryCorridorHandle, GalleryCorridor
               )}
           </AnimatePresence>
 
-          {/* MINIMAL RIGHT-EDGE NEON HAIRLINE TICKS FOR DIRECT SECTION JUMP */}
+          {/* UPCOMING SQUARE SECTION INDICATOR: Strictly IGNITE 2.0 above the upcoming square section name */}
+          <AnimatePresence>
+            {entered &&
+              !heroVisible &&
+              upcomingIndex !== null &&
+              presentedIndex === null &&
+              !focusedOrganiser &&
+              !isExploring &&
+              items[upcomingIndex] && (
+                <motion.div
+                  key={`upcoming-section-${upcomingIndex}`}
+                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                  transition={{ duration: 0.25 }}
+                  className="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex flex-col items-center justify-center gap-1 px-4 text-center sm:bottom-24"
+                >
+                  <span className="font-hero text-base tracking-[0.26em] text-[#26D6FF] uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] [text-shadow:0_0_16px_rgba(38,214,255,0.75)] sm:text-xl">
+                    IGNITE 2.0
+                  </span>
+                  <p className="font-display text-3xl tracking-[0.08em] text-[#FFFFFF] uppercase drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)] [text-shadow:0_0_24px_rgba(238,85,255,0.68)] sm:text-5xl">
+                    {items[upcomingIndex].title}
+                  </p>
+                </motion.div>
+              )}
+          </AnimatePresence>
+
+          {/* CONTINUOUS SCROLL SIGNAL FOR EVERY SCROLL + PERSISTENT CORRIDOR SCROLL CUE */}
+          <AnimatePresence>
+            {entered && !heroVisible && !atEntry && !isExploring && (scrollSignal !== null || (presentedIndex === null && !focusedOrganiser)) && (
+              <motion.div
+                key="tunnel-scroll-signal"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.18 }}
+                className="pointer-events-none fixed bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-[#26D6FF]/55 bg-[#04040B]/88 px-4 py-1.5 shadow-[0_0_20px_rgba(38,214,255,0.32)] backdrop-blur-sm sm:bottom-6"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "h-2 w-2 rounded-full transition-colors",
+                    scrollSignal ? "animate-ping bg-[#EE55FF]" : "bg-[#26D6FF]"
+                  )}
+                />
+                <span className="font-eyebrow text-[11px] font-bold tracking-[0.2em] text-[#DEFFFE] uppercase">
+                  {scrollSignal === "up"
+                    ? "SCROLLING BACK"
+                    : scrollSignal === "down"
+                      ? "SCROLLING FORWARD"
+                      : "SCROLL TO EXPLORE"}
+                </span>
+                <motion.span
+                  aria-hidden="true"
+                  animate={{ y: scrollSignal === "up" ? [-2, 1, -2] : [0, 3, 0] }}
+                  transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut" }}
+                  className="inline-flex text-[#26D6FF]"
+                >
+                  <ChevronDown
+                    className={cn("h-3.5 w-3.5 transition-transform", scrollSignal === "up" && "rotate-180")}
+                  />
+                </motion.span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* VISIBLE SIDE BAR DASHBOARD OF SECTION LINES (ALWAYS SHOWN ON MOBILE & DESKTOP) + LIVE SCROLLBAR */}
           {entered && !heroVisible && !isExploring && (
-            <nav
-              aria-label="Tunnel sections"
-              className="fixed top-1/2 right-4 z-20 hidden -translate-y-1/2 flex-col items-end gap-3 sm:right-6 md:flex"
-            >
-              {items.map((sec, idx) => {
-                const isCurrent = idx === currentIdx && !atEntry;
-                return (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => api.current?.goToSection(idx)}
-                    aria-label={`Travel to ${sec.title}`}
-                    title={sec.title}
-                    className="group flex cursor-pointer items-center py-1 pl-3"
-                  >
-                    <span
-                      className={cn(
-                        "block h-px transition-all duration-300",
-                        isCurrent
-                          ? "w-7 bg-[#26D6FF] shadow-[0_0_12px_rgba(38,214,255,0.92)]"
-                          : "w-3 bg-[#7D6FA8]/60 group-hover:w-5 group-hover:bg-[#EE55FF]"
+            <div className="fixed top-1/2 right-2 z-30 flex -translate-y-1/2 items-center gap-2 sm:right-4 sm:gap-3">
+              <nav
+                aria-label="Tunnel sections sidebar"
+                className="flex flex-col items-end gap-2.5 sm:gap-3"
+              >
+                {items.map((sec, idx) => {
+                  const isCurrent = idx === currentIdx && !atEntry;
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => api.current?.goToSection(idx)}
+                      aria-label={`Travel to ${sec.title}`}
+                      title={sec.title}
+                      className="group flex cursor-pointer items-center gap-2 py-1 pl-3"
+                    >
+                      {isCurrent && (
+                        <span className="font-eyebrow rounded border border-[#26D6FF]/50 bg-[#04040B]/88 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.12em] text-[#26D6FF] uppercase shadow-[0_0_12px_rgba(38,214,255,0.3)] lg:hidden">
+                          {sec.shortTitle ?? sec.title}
+                        </span>
                       )}
-                    />
-                  </button>
-                );
-              })}
-            </nav>
+                      <span
+                        className={cn(
+                          "block h-[2px] rounded-full transition-all duration-300",
+                          isCurrent
+                            ? "w-7 bg-[#26D6FF] shadow-[0_0_12px_rgba(38,214,255,0.95)] sm:w-8"
+                            : "w-3.5 bg-[#9E8FD4]/70 group-hover:w-5 group-hover:bg-[#EE55FF] sm:w-4"
+                        )}
+                      />
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Visible Vertical Neon Scrollbar Rail & Moving Thumb */}
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "relative h-44 w-1.5 overflow-hidden rounded-full border transition-colors sm:h-56",
+                  scrollSignal
+                    ? "border-[#EE55FF]/70 bg-[#1A1336]/90 shadow-[0_0_14px_rgba(238,85,255,0.45)]"
+                    : "border-[#26D6FF]/35 bg-[#0A0B1D]/85"
+                )}
+              >
+                <div
+                  style={{ top: `${Math.min(82, Math.max(0, scrollRatio * 82)).toFixed(1)}%` }}
+                  className={cn(
+                    "absolute inset-x-0 h-[18%] rounded-full transition-[top,background-color] duration-75",
+                    scrollSignal
+                      ? "bg-[#EE55FF] shadow-[0_0_10px_rgba(238,85,255,0.95)]"
+                      : "bg-[#26D6FF] shadow-[0_0_10px_rgba(38,214,255,0.85)]"
+                  )}
+                />
+              </div>
+            </div>
           )}
         </div>
       </MotionConfig>

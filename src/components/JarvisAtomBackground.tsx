@@ -111,8 +111,42 @@ function buildGeodesicSphere(subdivisions: number): { verts: Vec3[]; edges: Edge
 }
 
 /**
- * Generates an inside-outward forked lightning bolt starting strictly from inside
- * the triangular arc-reactor aperture and arching through the reactor housing outward.
+ * Recursively displaces midpoints along each segment's perpendicular normal
+ * to create jagged, branching natural lightning geometry.
+ */
+function subdivideWavyBolt(
+  start: [number, number],
+  end: [number, number],
+  roughness: number,
+  iterations: number
+): Array<[number, number]> {
+  let pts: Array<[number, number]> = [start, end];
+  let dispScale = roughness;
+
+  for (let iter = 0; iter < iterations; iter++) {
+    const next: Array<[number, number]> = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i];
+      const [x2, y2] = pts[i + 1];
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const offset = (Math.random() - 0.5) * 2 * len * dispScale;
+      next.push([(x1 + x2) * 0.5 + nx * offset, (y1 + y2) * 0.5 + ny * offset]);
+      next.push([x2, y2]);
+    }
+    pts = next;
+    dispScale *= 0.62;
+  }
+
+  return pts;
+}
+
+/**
+ * Generates an inside-outward wavy & shaky forked lightning bolt starting strictly from
+ * inside the triangular arc-reactor aperture and arching organically outward.
  */
 function createInsideOutBolt(
   cx: number,
@@ -121,35 +155,69 @@ function createInsideOutBolt(
   outerReachR: number,
   baseAngle: number
 ): BoltSegment {
-  const steps = 12;
-  const points: Array<[number, number]> = [];
+  const spineNodes = 7;
+  const waveCycles = 1.6 + Math.random() * 1.3;
+  const wavePhase = Math.random() * Math.PI * 2;
+  const waveDirection = Math.random() < 0.5 ? -1 : 1;
+
+  const spine: Array<[number, number]> = [];
+  for (let i = 0; i <= spineNodes; i++) {
+    const frac = i / spineNodes;
+    const r = innerOriginR + (outerReachR - innerOriginR) * Math.pow(frac, 0.92);
+    // S-curve angular undulation so the main bolt is visibly wavy instead of a straight ray
+    const waveBend =
+      Math.sin(frac * Math.PI * waveCycles + wavePhase) *
+      (0.11 + frac * 0.24) *
+      waveDirection;
+    const kink = i <= 1 ? (Math.random() - 0.5) * 0.04 : (Math.random() - 0.5) * 0.16;
+    const ang = baseAngle + waveBend + kink;
+    spine.push([cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]);
+  }
+
+  // Subdivide each spine leg into realistic jagged lightning kinks
+  const points: Array<[number, number]> = [spine[0]];
   const branches: Array<Array<[number, number]>> = [];
 
-  for (let i = 0; i <= steps; i++) {
-    const frac = i / steps;
-    const r = innerOriginR + (outerReachR - innerOriginR) * Math.pow(frac, 0.94);
-    // Keep inner-core segment focused so bolt visibly threads out from inside the triangle
-    const jitter = i <= 1 ? (Math.random() - 0.5) * 0.06 : (Math.random() - 0.5) * 0.23;
-    const ang = baseAngle + jitter * (0.45 + frac * 0.85);
-    const px = cx + Math.cos(ang) * r;
-    const py = cy + Math.sin(ang) * r;
-    points.push([px, py]);
+  for (let i = 0; i < spine.length - 1; i++) {
+    const legRoughness = i === 0 ? 0.14 : 0.28 + (i / spine.length) * 0.12;
+    const legPts = subdivideWavyBolt(spine[i], spine[i + 1], legRoughness, 3);
+    for (let k = 1; k < legPts.length; k++) {
+      points.push(legPts[k]);
+    }
 
-    // Branch strictly outside the central triangular aperture
-    if (i >= 4 && i <= steps - 2 && Math.random() < 0.42) {
-      const bSteps = 4;
-      const bAngle = ang + (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.34);
-      const bLen = (outerReachR - innerOriginR) * (0.20 + Math.random() * 0.16);
-      const branchPts: Array<[number, number]> = [[px, py]];
-      for (let b = 1; b <= bSteps; b++) {
-        const bf = b / bSteps;
-        const ba = bAngle + (Math.random() - 0.5) * 0.28;
-        branchPts.push([
-          px + Math.cos(ba) * bLen * bf,
-          py + Math.sin(ba) * bLen * bf,
-        ]);
-      }
+    // Fork organic jagged sub-branches strictly outside the inner triangular aperture
+    if (i >= 2 && i <= spine.length - 2 && Math.random() < 0.72) {
+      const originPt = legPts[Math.floor(legPts.length * (0.35 + Math.random() * 0.45))];
+      const segDx = spine[i + 1][0] - spine[i][0];
+      const segDy = spine[i + 1][1] - spine[i][1];
+      const localAng = Math.atan2(segDy, segDx);
+      const branchSide = Math.random() < 0.5 ? -1 : 1;
+      const bAng = localAng + branchSide * (0.38 + Math.random() * 0.42);
+      const bLen = (outerReachR - innerOriginR) * (0.22 + Math.random() * 0.22);
+      const bMid: [number, number] = [
+        originPt[0] + Math.cos(bAng + branchSide * 0.18) * (bLen * 0.52),
+        originPt[1] + Math.sin(bAng + branchSide * 0.18) * (bLen * 0.52),
+      ];
+      const bEnd: [number, number] = [
+        originPt[0] + Math.cos(bAng - branchSide * 0.14) * bLen,
+        originPt[1] + Math.sin(bAng - branchSide * 0.14) * bLen,
+      ];
+      const branchPts = [
+        ...subdivideWavyBolt(originPt, bMid, 0.30, 2),
+        ...subdivideWavyBolt(bMid, bEnd, 0.32, 2).slice(1),
+      ];
       branches.push(branchPts);
+
+      // Occasional secondary fine twig
+      if (Math.random() < 0.5) {
+        const twigAngle = bAng - branchSide * (0.35 + Math.random() * 0.35);
+        const twigLen = bLen * 0.55;
+        const twigEnd: [number, number] = [
+          bMid[0] + Math.cos(twigAngle) * twigLen,
+          bMid[1] + Math.sin(twigAngle) * twigLen,
+        ];
+        branches.push(subdivideWavyBolt(bMid, twigEnd, 0.28, 2));
+      }
     }
   }
 
@@ -297,12 +365,30 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
       }
     };
 
-    const strokePolyline = (pts: Array<[number, number]>) => {
+    const strokePolyline = (
+      pts: Array<[number, number]>,
+      shakeAmp = 0,
+      wavePhase = 0
+    ) => {
       if (pts.length < 2) return;
       ctx.beginPath();
       ctx.moveTo(pts[0][0], pts[0][1]);
       for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo(pts[i][0], pts[i][1]);
+        if (shakeAmp > 0) {
+          const tFrac = i / (pts.length - 1);
+          const env = Math.sin(tFrac * Math.PI);
+          const jx =
+            (Math.sin(i * 17.3 + wavePhase * 28) + (Math.random() - 0.5) * 1.35) *
+            shakeAmp *
+            (0.25 + env * 0.95);
+          const jy =
+            (Math.cos(i * 19.7 + wavePhase * 24) + (Math.random() - 0.5) * 1.35) *
+            shakeAmp *
+            (0.25 + env * 0.95);
+          ctx.lineTo(pts[i][0] + jx, pts[i][1] + jy);
+        } else {
+          ctx.lineTo(pts[i][0], pts[i][1]);
+        }
       }
       ctx.stroke();
     };
@@ -666,30 +752,33 @@ export const JarvisAtomBackground: React.FC<JarvisAtomBackgroundProps> = ({
           const flash = Math.min(1, primary + reStrike) * strike.intensity;
           if (flash <= 0.03) continue;
 
+          const shakePx = (1.8 + flash * 2.8) * (0.6 + Math.abs(Math.sin(t * 36 + age * 22)) * 0.7);
+          const phaseKey = t * 1.7 + age * 8.5;
+
           for (const bolt of strike.bolts) {
             // Outer Electric Blue Arcs (#44CCFF)
-            ctx.strokeStyle = `rgba(68, 204, 255, ${(flash * 0.40).toFixed(3)})`;
-            ctx.lineWidth = 5.5;
-            strokePolyline(bolt.points);
+            ctx.strokeStyle = `rgba(68, 204, 255, ${(flash * 0.42).toFixed(3)})`;
+            ctx.lineWidth = 6.2;
+            strokePolyline(bolt.points, shakePx * 0.85, phaseKey);
 
             // Mid Vivid Lightning Cyan (#00F0FF)
-            ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.75).toFixed(3)})`;
-            ctx.lineWidth = 2.4;
-            strokePolyline(bolt.points);
+            ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.78).toFixed(3)})`;
+            ctx.lineWidth = 2.5;
+            strokePolyline(bolt.points, shakePx, phaseKey);
 
             // Inner Blinding White Core (#FFFFFF)
-            ctx.strokeStyle = `rgba(255, 255, 255, ${(flash * 0.95).toFixed(3)})`;
-            ctx.lineWidth = 1.1;
-            strokePolyline(bolt.points);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${(flash * 0.96).toFixed(3)})`;
+            ctx.lineWidth = 1.15;
+            strokePolyline(bolt.points, shakePx * 0.95, phaseKey);
 
             for (const branch of bolt.branches) {
-              ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.50).toFixed(3)})`;
-              ctx.lineWidth = 1.7;
-              strokePolyline(branch);
+              ctx.strokeStyle = `rgba(0, 240, 255, ${(flash * 0.52).toFixed(3)})`;
+              ctx.lineWidth = 1.8;
+              strokePolyline(branch, shakePx * 0.75, phaseKey + 1.4);
 
-              ctx.strokeStyle = `rgba(222, 255, 254, ${(flash * 0.82).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(222, 255, 254, ${(flash * 0.84).toFixed(3)})`;
               ctx.lineWidth = 0.85;
-              strokePolyline(branch);
+              strokePolyline(branch, shakePx * 0.75, phaseKey + 1.4);
             }
           }
         }

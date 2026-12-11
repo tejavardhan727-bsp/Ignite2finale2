@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, Menu, RotateCcw, X } from 'lucide-react';
+import { Bell, RotateCcw, X } from 'lucide-react';
 import type { AnnouncementItem, CorridorSectionMeta, SectionId } from '../types/portal';
 import { AudioHeadphonesButton } from './BackgroundAudio';
 
@@ -32,23 +32,19 @@ export const PortalHeader: React.FC<PortalHeaderProps> = ({
   showReplay,
 }) => {
   const [announcementsOpen, setAnnouncementsOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [hasReadAnnouncements, setHasReadAnnouncements] = useState(false);
 
   const handleOpenAnnouncements = () => {
     setAnnouncementsOpen((prev) => !prev);
     setHasReadAnnouncements(true);
-    setMobileMenuOpen(false);
   };
 
   const handleNavClick = (sectionId: SectionId) => {
-    setMobileMenuOpen(false);
     setAnnouncementsOpen(false);
     onSelectSection(sectionId);
   };
 
   const handleHomeClick = () => {
-    setMobileMenuOpen(false);
     setAnnouncementsOpen(false);
     onGoHome();
   };
@@ -152,29 +148,12 @@ export const PortalHeader: React.FC<PortalHeaderProps> = ({
                 type="button"
                 onClick={onReplayIntro}
                 title="Replay Intro Video"
-                className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-[#DBD8CC]/25 bg-[#050606]/80 px-3 font-sans text-[12px] font-semibold tracking-[0.12em] text-[#DBD8CC]/85 uppercase transition-colors hover:border-[#07C894] hover:text-[#07C894] sm:inline-flex sm:h-9 sm:text-[13px]"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-[#DBD8CC]/25 bg-[#050606]/80 px-2.5 font-sans text-[12px] font-semibold tracking-[0.12em] text-[#DBD8CC]/85 uppercase transition-colors hover:border-[#07C894] hover:text-[#07C894] sm:h-9 sm:px-3 sm:text-[13px]"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden xl:inline">REPLAY</span>
               </button>
             )}
-
-            {/* Mobile Hamburger Button */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen((prev) => !prev);
-                setAnnouncementsOpen(false);
-              }}
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-[#DBD8CC]/25 bg-[#050606]/80 text-[#DBD8CC] transition-colors hover:border-[#07C894] hover:text-[#07C894] lg:hidden sm:h-9 sm:w-9"
-            >
-              {mobileMenuOpen ? (
-                <X className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Menu className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
           </div>
         </div>
       </header>
@@ -238,66 +217,6 @@ export const PortalHeader: React.FC<PortalHeaderProps> = ({
               ))}
             </div>
           </motion.aside>
-        )}
-      </AnimatePresence>
-
-      {/* MOBILE SLIDE-DOWN NAVIGATION MENU */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            key="mobile-nav-drawer"
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-x-0 top-14 z-[64] border-b border-[#07C894]/30 bg-[#050606]/98 px-4 py-4 shadow-[0_24px_50px_rgba(0,0,0,0.9)] lg:hidden sm:top-16"
-          >
-            <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={handleHomeClick}
-                className={`cursor-pointer border px-3 py-2.5 text-left font-sans text-[13px] font-semibold tracking-wide uppercase transition-colors ${
-                  isAtEntry && !isExploring
-                    ? 'border-[#07C894] bg-[#152416] text-[#41D54B]'
-                    : 'border-[#71826A]/25 text-[#DBD8CC]/85 hover:border-[#07C894]/50'
-                }`}
-              >
-                00 · Home
-              </button>
-              {sections.map((sec) => {
-                const isCurrent = activeSectionId === sec.id && (!isAtEntry || isExploring);
-                return (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => handleNavClick(sec.id)}
-                    className={`cursor-pointer border px-3 py-2.5 text-left font-sans text-[13px] font-semibold tracking-wide uppercase transition-colors ${
-                      isCurrent
-                        ? 'border-[#07C894] bg-[#152416] text-[#41D54B]'
-                        : 'border-[#71826A]/25 text-[#DBD8CC]/85 hover:border-[#07C894]/50'
-                    }`}
-                  >
-                    {sec.index} · {sec.shortTitle}
-                  </button>
-                );
-              })}
-            </nav>
-
-            <div className="mt-3 flex items-center justify-between border-t border-[#71826A]/20 pt-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onReplayIntro();
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 font-sans text-[13px] font-semibold tracking-[0.12em] text-[#DBD8CC]/85 uppercase hover:text-[#07C894]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Replay Intro Video</span>
-              </button>
-              <span className="font-eyebrow text-[11px] font-semibold text-[#71826A]">14 DEC 2026</span>
-            </div>
-          </motion.div>
         )}
       </AnimatePresence>
     </>

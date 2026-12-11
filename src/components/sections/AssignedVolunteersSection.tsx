@@ -36,7 +36,8 @@ export const AssignedVolunteersSection: React.FC<AssignedVolunteersSectionProps>
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 lg:grid-cols-2">\n      {volunteers.map((volunteer) => (
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 lg:grid-cols-2">
+      {volunteers.map((volunteer) => (
       <div className="rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/86 p-6 shadow-[0_18px_46px_rgba(0,240,255,0.16)] backdrop-blur-[2px] sm:p-8">
         <div className="flex flex-col justify-between gap-6 border-b border-[#3F5781]/45 pb-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4 sm:gap-5">

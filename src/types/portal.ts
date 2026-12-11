@@ -63,6 +63,17 @@ export interface TimelineEvent {
 
 export type MealCategory = 'Finalist Lunch';
 
+export interface ParticipantLunchCoupon {
+  id: string;
+  participantId: string;
+  participantName: string;
+  teamName: string;
+  mealType: 'lunch';
+  status: 'active' | 'redeemed' | 'cancelled';
+  redeemedAt?: string | null;
+  qrDataUrl: string;
+}
+
 export interface FoodCoupon {
   id: string;
   couponCode: string;

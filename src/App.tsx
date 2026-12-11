@@ -4,7 +4,6 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import FinalistsDirectory from './components/FinalistsDirectory';
 import {
   GalleryCorridor,
   type CorridorItem,
@@ -58,20 +57,39 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
   if (!response.ok) throw new Error('Could not load finalist teams (HTTP ' + response.status + ').');
   const rows = await response.json();
   return rows.map((row) => {
-    const members = [...(row.finalist_members || [])].sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999)).map((member) => ({
-      id: member.id, name: member.member_name, department: '', email: '', phone: '',
-      linkedin: member.linkedin_url || '', isLeader: /lead/i.test(member.member_role || ''),
-    }));
-    const projectParts = [row.project_summary, row.problem_statement ? 'Problem statement: ' + row.problem_statement : '', row.proposed_solution ? 'Proposed solution: ' + row.proposed_solution : ''].filter(Boolean);
+    const members = [...(row.finalist_members || [])]
+      .sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999))
+      .map((member) => ({
+        id: member.id,
+        name: member.member_name,
+        department: '',
+        email: '',
+        phone: '',
+        linkedin: member.linkedin_url || '',
+        isLeader: /lead/i.test(member.member_role || ''),
+      }));
+    const projectParts = [
+      row.project_summary,
+      row.proposed_solution ? 'Proposed solution: ' + row.proposed_solution : '',
+    ].filter(Boolean);
     return {
-      profileKey: row.team_slug, profileLabel: row.team_name, teamId: row.id, registrationId: '',
-      teamName: row.team_name, college: row.college_name || '', department: '', track: row.track,
-      registrationStatus: 'Confirmed Finalist' as const, projectTitle: row.project_title || 'Project details',
-      projectAbstract: projectParts.join('\n\n'), members, assignedPitchSlotId: '', assignedVolunteerId: '',
+      profileKey: row.team_slug,
+      profileLabel: row.team_name,
+      teamId: row.id,
+      registrationId: '',
+      teamName: row.team_name,
+      college: row.college_name || '',
+      department: row.track || '',
+      track: row.track || '',
+      registrationStatus: 'Confirmed Finalist' as const,
+      projectTitle: row.project_title || row.problem_statement || 'Project details',
+      projectAbstract: projectParts.join('\n\n'),
+      members,
+      assignedPitchSlotId: '',
+      assignedVolunteerId: '',
     };
   });
 }
-
 
 // Exact 11-color Doomsday palette accents for the 7 dark opaque Avengers squares
 const TUNNEL_BOX_THEMES: Record<
@@ -168,13 +186,13 @@ function loadInitialState(): PersistedPortalState {
   };
 }
 
-function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
+export default function App() {
   const [finalistTeams, setFinalistTeams] = useState<ParticipantTeam[]>([]);
-  const [portalState, setPortalState] = useState(() => { const initial = loadInitialState(); return initialTeamSlug ? { ...initial, activeProfileKey: initialTeamSlug, teams: [] } : initial; });
-  const [showIntro, setShowIntro] = useState<boolean>(!initialTeamSlug);
+  const [portalState, setPortalState] = useState<PersistedPortalState>(loadInitialState);
+  const [showIntro, setShowIntro] = useState<boolean>(true);
   const [introReplayMode, setIntroReplayMode] = useState<boolean>(false);
-  const [entered, setEntered] = useState<boolean>(!!initialTeamSlug);
-  const [exploringIndex, setExploringIndex] = useState(initialTeamSlug ? 0 : null);
+  const [entered, setEntered] = useState<boolean>(false);
+  const [exploringIndex, setExploringIndex] = useState<number | null>(null);
   const [activeTunnelIndex, setActiveTunnelIndex] = useState<number>(0);
   const [isAtTunnelEntry, setIsAtTunnelEntry] = useState<boolean>(true);
   const [showTunnelReplay, setShowTunnelReplay] = useState<boolean>(true);
@@ -211,13 +229,17 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
   useEffect(() => {
     let active = true;
-    fetchFinalistTeams().then((teams) => {
-      if (!active) return;
-      setFinalistTeams(teams);
-      setPortalState((previous) => ({ ...previous, teams, activeProfileKey: initialTeamSlug && teams.some((team) => team.profileKey === initialTeamSlug) ? initialTeamSlug : (teams[0]?.profileKey || '') }));
-    }).catch((error) => { if (active) console.error('Finalist data load failed:', error); });
-    return () => { active = false; };
-  }, [initialTeamSlug]);
+    fetchFinalistTeams()
+      .then((teams) => {
+        if (active) setFinalistTeams(teams);
+      })
+      .catch((error) => {
+        if (active) console.error('Finalist data load failed:', error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -373,7 +395,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         onNavigateSection={handleOpenSectionById}
       >
         {openSectionId === 'participant-details' && (
-          <ParticipantDetailsSection team={activeTeam} />
+          <ParticipantDetailsSection team={finalistTeams[0] ?? activeTeam} />
         )}
         {openSectionId === 'event-timeline' && (
           <EventTimelineSection
@@ -413,11 +435,3 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
   );
 }
 
-
-export default function App() {
-  const rawPath = window.location.pathname;
-  const path = rawPath.endsWith('/') && rawPath !== '/' ? rawPath.slice(0, -1) : rawPath;
-  if (path === '/finalists') return <FinalistsDirectory />;
-  if (path.startsWith('/finalists/')) return <PortalApp initialTeamSlug={decodeURIComponent(path.slice('/finalists/'.length))} />;
-  return <PortalApp />;
-}

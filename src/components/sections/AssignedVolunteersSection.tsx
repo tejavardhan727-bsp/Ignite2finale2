@@ -68,6 +68,7 @@ export const AssignedVolunteersSection: React.FC<AssignedVolunteersSectionProps>
               <h2 className="font-display mt-1 text-4xl tracking-wide text-[#FFFFFF] uppercase [text-shadow:0_0_20px_rgba(0,240,255,0.35)] sm:text-5xl">
                 {volunteer.name}
               </h2>
+              {volunteer.roleTitle && <p className="mt-1 font-sans text-xs font-semibold tracking-wide text-[#44CCFF]">{volunteer.roleTitle}</p>}
               <p className="mt-1 font-sans text-sm text-[#DEFFFE]/80">
                 Team: <span className="font-semibold text-[#FFFFFF]">{team.teamName}</span>
               </p>

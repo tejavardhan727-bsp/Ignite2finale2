@@ -435,31 +435,20 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
     );
   }, [displayedTeam, sharedRecords.pitchingSlots]);
 
-  const assignedVolunteer = useMemo(() => {
-    if (!displayedTeam) return null;
+  const assignedVolunteers = useMemo(() => {
+    if (!displayedTeam) return [];
+    const track = String(displayedTeam.track || '');
+    const key = /\biot\b|internet of things/i.test(track) ? 'iot' : /sustainab|green|environment/i.test(track) ? 'sustainable' : /\bai\b|artificial intelligence|machine learning/i.test(track) ? 'ai' : '';
+    const byTrack: Record<string, Array<{name:string; phone:string; linkedin:string; role:string}>> = {
+      ai: [{name:'Harshit',phone:'99338 06575',linkedin:'https://www.linkedin.com/in/p-harshit-rao-21b85138a?utm_source=share_via&utm_content=profile&utm_medium=member_android',role:'AI Track Volunteer'},{name:'Amulya',phone:'+91 84319 27656',linkedin:'https://www.linkedin.com/in/amulya-udayshankar-84bbaa385?utm_source=share_via&utm_content=profile&utm_medium=member_android',role:'AI Track Volunteer'}],
+      iot: [{name:'Teja',phone:'8919002238',linkedin:'https://www.linkedin.com/in/teja-vardhan-53ba7a38a?utm_source=share_via&utm_content=profile&utm_medium=member_android',role:'IoT Track Volunteer'},{name:'Deeksha',phone:'+91 86606 23169',linkedin:'https://www.linkedin.com/in/deekshitha-g-284658384?utm_source=share_via&utm_content=profile&utm_medium=member_android',role:'Documentation Lead · IoT Track'}],
+      sustainable: [{name:'Monisha',phone:'+91 78926 71766',linkedin:'',role:'Sustainable Track Volunteer'},{name:'Parinitha',phone:'+91 89043 97980',linkedin:'https://www.linkedin.com/in/parinitha-m-10817b386',role:'Sustainable Track Volunteer'}],
+    };
     const people = Array.isArray(sharedRecords.people) ? sharedRecords.people : [];
-    const found = people.find(
-      (person: any) =>
-        person?.directoryType === 'Volunteer' &&
-        (person.id === displayedTeam.assignedVolunteerId ||
-          person.code === displayedTeam.assignedVolunteerId)
-    );
-    if (found) {
-      return {
-        id: found.id,
-        volunteerId: found.code,
-        name: found.name,
-        assignedTeamId: found.assignedTeamId,
-        assignedTeamName: found.assignedTeamName,
-        college: found.college,
-        department: found.department,
-        contactPhone: found.phone,
-        contactEmail: found.email,
-        linkedin: found.linkedin || '',
-        stationLocation: found.location,
-      };
-    }
-    return VOLUNTEERS_BY_ID[displayedTeam.assignedVolunteerId] ?? null;
+    return (byTrack[key] || []).map((person, index) => {
+      const saved = people.find((item: any) => item?.directoryType === 'Volunteer' && String(item.name || '').trim().toLowerCase() === person.name.toLowerCase());
+      return { id: saved?.id || `track-${key}-${index+1}`, volunteerId: saved?.code || '', name: saved?.name || person.name, assignedTeamId: '', assignedTeamName: '', college: saved?.college || '', department: saved?.department || '', contactPhone: saved?.phone || person.phone, contactEmail: saved?.email || '', linkedin: saved?.linkedin || person.linkedin, stationLocation: saved?.location || `${track} Track`, role: saved?.roleTitle || person.role };
+    });
   }, [displayedTeam, sharedRecords.people]);
 
 
@@ -627,7 +616,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         {openSectionId === 'assigned-volunteers' && (
           <AssignedVolunteersSection
             team={displayedTeam}
-            volunteer={assignedVolunteer}
+            volunteers={assignedVolunteers}
           />
         )}
         {openSectionId === 'view-participants' && (

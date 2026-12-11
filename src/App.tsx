@@ -444,11 +444,11 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
     if (!displayedTeam) return [];
     const track = String(displayedTeam.track || '');
     const trackKey = (value: string) =>
-      /\\biot\\b|internet of things|robotics|automation/i.test(value)
+      /\biot\b|internet of things|robotics|automation/i.test(value)
         ? 'iot'
         : /sustainab|green|environment/i.test(value)
           ? 'sustainable'
-          : /\\bai\\b|artificial intelligence|machine learning|agentic/i.test(value)
+          : /\bai\b|artificial intelligence|machine learning|agentic/i.test(value)
             ? 'ai'
             : '';
     const currentTrackKey = trackKey(track);

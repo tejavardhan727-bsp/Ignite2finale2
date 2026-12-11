@@ -288,7 +288,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         timestamp: item.timestampLabel || item.timestamp || '',
         priority: item.priority, author: item.author, body: item.body, actionNote: item.actionNote,
       }))
-    : DEFAULT_ANNOUNCEMENTS), [sharedRecords.announcements]);
+    : DEFAULT_ANNOUNCEMENTS), [sharedRecords.announcements, sharedRecords.__initializedModules]);
   const sharedEventConfig = useMemo(() => ({
     ...DEFAULT_EVENT_CONFIG,
     ...(sharedRecords.eventConfig?.[0] || {}),

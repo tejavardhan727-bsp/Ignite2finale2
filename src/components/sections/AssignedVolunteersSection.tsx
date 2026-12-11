@@ -109,14 +109,7 @@ export const AssignedVolunteersSection: React.FC<AssignedVolunteersSectionProps>
               <Mail className="h-3.5 w-3.5 text-[#00F0FF]" aria-hidden="true" />
               Email
             </dt>
-            <dd>
-              <a
-                href={`mailto:${volunteer.contactEmail}`}
-                className="font-eyebrow block truncate text-sm font-semibold text-[#DEFFFE] transition-colors hover:text-[#44CCFF]"
-              >
-                {volunteer.contactEmail}
-              </a>
-            </dd>
+            <dd>{volunteer.contactEmail ? <a href={`mailto:${volunteer.contactEmail}`} className="font-eyebrow block truncate text-sm font-semibold text-[#DEFFFE]">{volunteer.contactEmail}</a> : <span className="font-sans text-sm text-[#DEFFFE]/75">Not provided</span>}</dd>
           </div>
 
           <div className="space-y-1">
@@ -124,17 +117,7 @@ export const AssignedVolunteersSection: React.FC<AssignedVolunteersSectionProps>
               <Linkedin className="h-3.5 w-3.5 text-[#00F0FF]" aria-hidden="true" />
               LinkedIn
             </dt>
-            <dd>
-              <a
-                href={volunteer.linkedin || undefined}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-eyebrow inline-flex items-center gap-1.5 text-sm font-semibold text-[#44CCFF] transition-colors hover:text-[#00F0FF]"
-              >
-                <span>View LinkedIn Profile</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </dd>
+            <dd>{volunteer.linkedin ? <a href={volunteer.linkedin} target="_blank" rel="noopener noreferrer" className="font-eyebrow inline-flex items-center gap-1.5 text-sm font-semibold text-[#44CCFF]"><span>View LinkedIn Profile</span><ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a> : <span className="font-sans text-sm text-[#DEFFFE]/75">Not provided</span>}</dd>
           </div>
 
           <div className="space-y-1">

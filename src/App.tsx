@@ -187,13 +187,14 @@ function loadInitialState(): PersistedPortalState {
   };
 }
 
-export default function App() {
+function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
+  const isIndividualProfile = Boolean(initialTeamSlug);
   const [finalistTeams, setFinalistTeams] = useState<ParticipantTeam[]>([]);
   const [portalState, setPortalState] = useState<PersistedPortalState>(loadInitialState);
-  const [showIntro, setShowIntro] = useState<boolean>(true);
+  const [showIntro, setShowIntro] = useState<boolean>(!isIndividualProfile);
   const [introReplayMode, setIntroReplayMode] = useState<boolean>(false);
-  const [entered, setEntered] = useState<boolean>(false);
-  const [exploringIndex, setExploringIndex] = useState<number | null>(null);
+  const [entered, setEntered] = useState<boolean>(isIndividualProfile);
+  const [exploringIndex, setExploringIndex] = useState<number | null>(isIndividualProfile ? 0 : null);
   const [activeTunnelIndex, setActiveTunnelIndex] = useState<number>(0);
   const [isAtTunnelEntry, setIsAtTunnelEntry] = useState<boolean>(true);
   const [showTunnelReplay, setShowTunnelReplay] = useState<boolean>(true);
@@ -258,6 +259,16 @@ export default function App() {
       null
     );
   }, [portalState.activeProfileKey, portalState.teams]);
+
+  // Individual finalist URLs use the original Team Details design,
+  // selecting their own record. The homepage continues to use SAMPLE_TEAMS.
+  const finalistProfileTeam = useMemo(
+    () => initialTeamSlug
+      ? finalistTeams.find((team) => team.profileKey === initialTeamSlug) ?? null
+      : null,
+    [finalistTeams, initialTeamSlug]
+  );
+  const displayedTeam = isIndividualProfile ? finalistProfileTeam : activeTeam;
 
   const coupons = useMemo(() => {
     if (!activeTeam) return [];
@@ -396,7 +407,7 @@ export default function App() {
         onNavigateSection={handleOpenSectionById}
       >
         {openSectionId === 'participant-details' && (
-          <ParticipantDetailsSection team={finalistTeams[0] ?? activeTeam} />
+          <ParticipantDetailsSection team={displayedTeam} />
         )}
         {openSectionId === 'event-timeline' && (
           <EventTimelineSection
@@ -436,3 +447,12 @@ export default function App() {
   );
 }
 
+export default function App() {
+  const rawPath = window.location.pathname;
+  const path = rawPath.endsWith('/') && rawPath !== '/' ? rawPath.slice(0, -1) : rawPath;
+  if (path.startsWith('/finalists/')) {
+    const slug = decodeURIComponent(path.slice('/finalists/'.length)).toLowerCase();
+    return <PortalApp initialTeamSlug={slug} />;
+  }
+  return <PortalApp />;
+}

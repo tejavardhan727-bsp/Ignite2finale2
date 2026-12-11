@@ -53,6 +53,7 @@ async function fetchAdminPortalRecords(): Promise<Record<string, any[]>> {
   const query = new URLSearchParams({ select: 'module,record_key,payload', module: 'neq.auditLogs' });
   const response = await fetch(`${SUPABASE_URL}/rest/v1/admin_records?${query.toString()}`, {
     headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+    cache: 'no-store',
   });
   if (!response.ok) throw new Error('Could not load shared portal updates (HTTP ' + response.status + ').');
   const rows: Array<{ module: string; payload: any }> = await response.json();
@@ -289,10 +290,13 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
       }
     };
     void refreshSharedPortal();
-    const interval = window.setInterval(() => void refreshSharedPortal(), 8000);
+    const interval = window.setInterval(() => void refreshSharedPortal(), 4000);
+    const onVisibilityChange = () => { if (document.visibilityState === 'visible') void refreshSharedPortal(); };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       active = false;
       window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 

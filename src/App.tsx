@@ -57,7 +57,11 @@ async function fetchAdminPortalRecords(): Promise<Record<string, any[]>> {
   if (!response.ok) throw new Error('Could not load shared portal updates (HTTP ' + response.status + ').');
   const rows: Array<{ module: string; payload: any }> = await response.json();
   return rows.reduce((acc, row) => {
-    (acc[row.module] ??= []).push(row.payload);
+    if (row.payload?.__initialized) {
+      (acc.__initializedModules ??= []).push(row.module);
+    } else {
+      (acc[row.module] ??= []).push(row.payload);
+    }
     return acc;
   }, {} as Record<string, any[]>);
 }
@@ -277,9 +281,9 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
 
   // Supabase admin_records is the shared source for all operational modules.
-  const sharedTimeline = useMemo(() => (sharedRecords.timeline?.length ? sharedRecords.timeline : DEFAULT_TIMELINE), [sharedRecords.timeline]);
-  const sharedAnnouncements = useMemo(() => (sharedRecords.announcements?.length
-    ? sharedRecords.announcements.map((item: any) => ({
+  const sharedTimeline = useMemo(() => (sharedRecords.__initializedModules?.includes('timeline') ? (sharedRecords.timeline || []) : DEFAULT_TIMELINE), [sharedRecords.timeline, sharedRecords.__initializedModules]);
+  const sharedAnnouncements = useMemo(() => (sharedRecords.__initializedModules?.includes('announcements')
+    ? (sharedRecords.announcements || []).map((item: any) => ({
         id: item.id, title: item.title, category: item.category,
         timestamp: item.timestampLabel || item.timestamp || '',
         priority: item.priority, author: item.author, body: item.body, actionNote: item.actionNote,
@@ -335,7 +339,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
   const coupons = useMemo(() => {
     if (!displayedTeam) return [];
-    if (sharedRecords.foodCoupons?.length) {
+    if (sharedRecords.__initializedModules?.includes('foodCoupons')) {
       return sharedRecords.foodCoupons
         .filter((coupon: any) =>
           coupon.teamId?.toLowerCase() === displayedTeam.teamId.toLowerCase() ||
@@ -355,7 +359,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         ...(redeemedAt ? { status: 'Redeemed' as const, redeemedAt } : {}),
       };
     });
-  }, [displayedTeam, portalState.redeemedCoupons, sharedRecords.foodCoupons]);
+  }, [displayedTeam, portalState.redeemedCoupons, sharedRecords.foodCoupons, sharedRecords.__initializedModules]);
 
   const sharedPitchingSlots = useMemo(() => {
     if (!displayedTeam) return [];
@@ -517,14 +521,14 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         {openSectionId === 'pitching-slots' && (
           <PitchingSlotsSection
             team={activeTeam}
-            slots={sharedRecords.pitchingSlots?.length ? sharedPitchingSlots : buildPitchingQueueForTeam(displayedTeam)}
+            slots={sharedRecords.__initializedModules?.includes('pitchingSlots') ? sharedPitchingSlots : buildPitchingQueueForTeam(displayedTeam)}
           />
         )}
         {openSectionId === 'judges-panel' && (
-          <JudgesPanelSection judges={sharedJudges.length ? sharedJudges : JUDGES_PANEL} />
+          <JudgesPanelSection judges={sharedRecords.__initializedModules?.includes('people') ? sharedJudges : JUDGES_PANEL} />
         )}
         {openSectionId === 'help-desk' && (
-          <HelpDeskSection organisingTeam={sharedOrganisingTeam.length ? sharedOrganisingTeam : ORGANISING_TEAM} />
+          <HelpDeskSection organisingTeam={sharedRecords.__initializedModules?.includes('people') || sharedRecords.__initializedModules?.includes('helpDesk') ? sharedOrganisingTeam : ORGANISING_TEAM} />
         )}
         {openSectionId === 'assigned-volunteers' && (
           <AssignedVolunteersSection

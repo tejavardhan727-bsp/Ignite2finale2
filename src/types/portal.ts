@@ -69,6 +69,8 @@ export interface ParticipantLunchCoupon {
   participantName: string;
   teamName: string;
   mealType: 'lunch';
+  couponCode?: string;
+  couponType?: 'LUNCH';
   status: 'active' | 'redeemed' | 'cancelled';
   redeemedAt?: string | null;
   qrDataUrl: string;

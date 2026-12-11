@@ -28,7 +28,6 @@ import { HelpDeskSection } from './components/sections/HelpDeskSection';
 import { AssignedVolunteersSection } from './components/sections/AssignedVolunteersSection';
 import { ViewParticipantsSection } from './components/sections/ViewParticipantsSection';
 import {
-  ALL_EVENT_TEAMS,
   buildCouponsForTeam,
   buildPitchingQueueForTeam,
   CORRIDOR_SECTIONS,
@@ -47,6 +46,32 @@ import type {
 } from './types/portal';
 
 const STORAGE_KEY = 'ignite_2_portal_state_v3';
+
+const SUPABASE_URL = 'https://iwyvxvnazpabhixogcks.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7gwQdjQA-kiqJctUj0ZuhQ_uw-q9do8';
+
+async function fetchFinalistTeams() {
+  const query = new URLSearchParams({ select: '*,finalist_members(*)', order: 'display_order.asc,team_name.asc' });
+  const response = await fetch(SUPABASE_URL + '/rest/v1/finalist_teams?' + query.toString(), {
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+  });
+  if (!response.ok) throw new Error('Could not load finalist teams (HTTP ' + response.status + ').');
+  const rows = await response.json();
+  return rows.map((row) => {
+    const members = [...(row.finalist_members || [])].sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999)).map((member) => ({
+      id: member.id, name: member.member_name, department: '', email: '', phone: '',
+      linkedin: member.linkedin_url || '', isLeader: /lead/i.test(member.member_role || ''),
+    }));
+    const projectParts = [row.project_summary, row.problem_statement ? 'Problem statement: ' + row.problem_statement : '', row.proposed_solution ? 'Proposed solution: ' + row.proposed_solution : ''].filter(Boolean);
+    return {
+      profileKey: row.team_slug, profileLabel: row.team_name, teamId: row.id, registrationId: '',
+      teamName: row.team_name, college: row.college_name || '', department: '', track: row.track,
+      registrationStatus: 'Confirmed Finalist', projectTitle: row.project_title || 'Project details',
+      projectAbstract: projectParts.join('\n\n'), members, assignedPitchSlotId: '', assignedVolunteerId: '',
+    };
+  });
+}
+
 
 // Exact 11-color Doomsday palette accents for the 7 dark opaque Avengers squares
 const TUNNEL_BOX_THEMES: Record<
@@ -143,12 +168,13 @@ function loadInitialState(): PersistedPortalState {
   };
 }
 
-function PortalApp() {
-  const [portalState, setPortalState] = useState<PersistedPortalState>(loadInitialState);
-  const [showIntro, setShowIntro] = useState<boolean>(true);
+function PortalApp({ initialTeamSlug }) {
+  const [finalistTeams, setFinalistTeams] = useState([]);
+  const [portalState, setPortalState] = useState(() => { const initial = loadInitialState(); return initialTeamSlug ? { ...initial, activeProfileKey: initialTeamSlug, teams: [] } : initial; });
+  const [showIntro, setShowIntro] = useState<boolean>(!initialTeamSlug);
   const [introReplayMode, setIntroReplayMode] = useState<boolean>(false);
-  const [entered, setEntered] = useState<boolean>(false);
-  const [exploringIndex, setExploringIndex] = useState<number | null>(null);
+  const [entered, setEntered] = useState<boolean>(!!initialTeamSlug);
+  const [exploringIndex, setExploringIndex] = useState(initialTeamSlug ? 0 : null);
   const [activeTunnelIndex, setActiveTunnelIndex] = useState<number>(0);
   const [isAtTunnelEntry, setIsAtTunnelEntry] = useState<boolean>(true);
   const [showTunnelReplay, setShowTunnelReplay] = useState<boolean>(true);
@@ -182,6 +208,16 @@ function PortalApp() {
     setExploringIndex(null);
     corridorRef.current?.goHome();
   };
+
+  useEffect(() => {
+    let active = true;
+    fetchFinalistTeams().then((teams) => {
+      if (!active) return;
+      setFinalistTeams(teams);
+      setPortalState((previous) => ({ ...previous, teams, activeProfileKey: initialTeamSlug && teams.some((team) => team.profileKey === initialTeamSlug) ? initialTeamSlug : (teams[0]?.profileKey || '') }));
+    }).catch((error) => { if (active) console.error('Finalist data load failed:', error); });
+    return () => { active = false; };
+  }, [initialTeamSlug]);
 
   useEffect(() => {
     try {
@@ -370,7 +406,7 @@ function PortalApp() {
           />
         )}
         {openSectionId === 'view-participants' && (
-          <ViewParticipantsSection teams={ALL_EVENT_TEAMS} />
+          <ViewParticipantsSection teams={finalistTeams} />
         )}
       </SectionOverlay>
     </SpiderCursor>
@@ -381,8 +417,7 @@ function PortalApp() {
 export default function App() {
   const rawPath = window.location.pathname;
   const path = rawPath.endsWith('/') && rawPath !== '/' ? rawPath.slice(0, -1) : rawPath;
-  if (path === '/finalists' || path.startsWith('/finalists/')) {
-    return <FinalistsDirectory />;
-  }
+  if (path === '/finalists') return <FinalistsDirectory />;
+  if (path.startsWith('/finalists/')) return <PortalApp initialTeamSlug={decodeURIComponent(path.slice('/finalists/'.length))} />;
   return <PortalApp />;
 }

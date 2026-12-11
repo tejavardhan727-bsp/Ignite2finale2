@@ -38,7 +38,6 @@ import {
   SAMPLE_TEAMS,
   VOLUNTEERS_BY_ID,
 } from './data/portalData';
-import { FINALIST_CONTACTS } from './data/finalistContacts';
 import type {
   EventMetaConfig,
   ParticipantTeam,
@@ -61,14 +60,12 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
     const members = [...(row.finalist_members || [])]
       .sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999))
       .map((member) => {
-        const contacts = FINALIST_CONTACTS[row.team_slug] || {};
-        const contact = Object.entries(contacts).find(([name]) => name.toLowerCase() === member.member_name.toLowerCase())?.[1];
         return {
         id: member.id,
         name: member.member_name,
         department: '',
-        email: contact?.email || '',
-        phone: contact?.phone || '',
+        email: member.email || '',
+        phone: member.phone || '',
         linkedin: member.linkedin_url || '',
         isLeader: /lead/i.test(member.member_role || ''),
       };

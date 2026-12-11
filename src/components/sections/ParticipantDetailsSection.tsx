@@ -152,27 +152,23 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
               )}
 
               <div className="space-y-2.5 border-t border-[#3F5781]/40 pt-4 text-sm text-[#DEFFFE]/90">
-                <a
+                {leader.email && <a
                   href={`mailto:${leader.email}`}
                   className="flex items-center gap-2.5 transition-colors hover:text-[#00F0FF]"
                 >
                   <Mail className="h-4 w-4 shrink-0 text-[#44CCFF]" aria-hidden="true" />
-                  <span className="font-eyebrow truncate text-xs font-semibold">
-                    {leader.email}
-                  </span>
-                </a>
-                <a
+                  <span className="font-eyebrow truncate text-xs font-semibold">{leader.email}</span>
+                </a>}
+                {leader.linkedin && <a
                   href={leader.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2.5 transition-colors hover:text-[#00F0FF]"
                 >
                   <Linkedin className="h-4 w-4 shrink-0 text-[#44CCFF]" aria-hidden="true" />
-                  <span className="font-eyebrow truncate text-xs font-semibold">
-                    {formatLinkedinHandle(leader.linkedin)}
-                  </span>
+                  <span className="font-eyebrow truncate text-xs font-semibold">{formatLinkedinHandle(leader.linkedin)}</span>
                   <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
-                </a>
+                </a>}
               </div>
             </div>
           </div>
@@ -213,15 +209,15 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
               </div>
 
               <div className="space-y-2 text-xs text-[#DEFFFE]/90">
-                <a
+                {member.email && <a
                   href={`mailto:${member.email}`}
                   className="font-eyebrow flex items-center gap-2.5 font-semibold transition-colors hover:text-[#00F0FF]"
                 >
                   <Mail className="h-3.5 w-3.5 shrink-0 text-[#44CCFF]" aria-hidden="true" />
                   <span className="truncate">{member.email}</span>
-                </a>
+                </a>}
 
-                <a
+                {member.linkedin && <a
                   href={member.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -230,7 +226,7 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
                   <Linkedin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{formatLinkedinHandle(member.linkedin)}</span>
                   <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
-                </a>
+                </a>}
               </div>
             </article>
           ))}

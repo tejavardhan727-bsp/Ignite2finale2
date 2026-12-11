@@ -93,6 +93,10 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
                 <div className="font-eyebrow text-[10px] font-bold tracking-[0.2em] text-[#D8A74A] uppercase">IGNITE 2.0 · LUNCH COUPON</div>
                 <h4 className="mt-2 break-words font-heading text-xl font-semibold text-white uppercase">{coupon.participantName}</h4>
                 <p className="mt-1 text-xs text-[#DEFFFE]/65">{coupon.teamName}</p>
+                <div className="mt-2 inline-flex flex-col items-start rounded-md border border-[#D8A74A]/35 bg-black/35 px-3 py-2">
+                  <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#D8A74A]">Coupon type · LUNCH</span>
+                  <span className="mt-0.5 font-mono text-xs font-bold tracking-wider text-white">{coupon.couponCode || `IGN2-${coupon.id.slice(0, 8).toUpperCase()}-LNC`}</span>
+                </div>
                 <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${coupon.status === 'active' ? 'bg-emerald-500/15 text-emerald-300' : coupon.status === 'redeemed' ? 'bg-slate-500/20 text-slate-300' : 'bg-red-500/15 text-red-300'}`}>
                   {coupon.status === 'active' ? 'Not Redeemed' : coupon.status === 'redeemed' ? 'Redeemed' : 'Cancelled'}
                 </span>

@@ -88,6 +88,13 @@ export const AssignedVolunteersSection: React.FC<AssignedVolunteersSectionProps>
         <dl className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div className="space-y-1">
             <dt className="font-eyebrow flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">
+              <Phone className="h-3.5 w-3.5 text-[#00F0FF]" aria-hidden="true" />
+              Phone
+            </dt>
+            <dd className="font-sans text-base font-medium text-[#FFFFFF]">{volunteer.contactPhone || 'Not provided'}</dd>
+          </div>
+          <div className="space-y-1">
+            <dt className="font-eyebrow flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">
               <Building2 className="h-3.5 w-3.5 text-[#00F0FF]" aria-hidden="true" />
               College
             </dt>

@@ -379,7 +379,8 @@ function PortalApp() {
 
 
 export default function App() {
-  const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  const rawPath = window.location.pathname;
+  const path = rawPath.endsWith('/') && rawPath !== '/' ? rawPath.slice(0, -1) : rawPath;
   if (path === '/finalists' || path.startsWith('/finalists/')) {
     return <FinalistsDirectory />;
   }

@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import FinalistsDirectory from './components/FinalistsDirectory';
 import {
   GalleryCorridor,
   type CorridorItem,
@@ -142,7 +143,7 @@ function loadInitialState(): PersistedPortalState {
   };
 }
 
-export default function App() {
+function PortalApp() {
   const [portalState, setPortalState] = useState<PersistedPortalState>(loadInitialState);
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [introReplayMode, setIntroReplayMode] = useState<boolean>(false);
@@ -374,4 +375,13 @@ export default function App() {
       </SectionOverlay>
     </SpiderCursor>
   );
+}
+
+
+export default function App() {
+  const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  if (path === '/finalists' || path.startsWith('/finalists/')) {
+    return <FinalistsDirectory />;
+  }
+  return <PortalApp />;
 }

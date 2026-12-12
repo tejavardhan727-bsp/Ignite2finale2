@@ -410,7 +410,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
           seatCode: person.code,
           name: person.name,
           designation: person.roleTitle,
-          department: person.department,
+          department: [person.department, person.category].filter(Boolean).join(' · '),
           college: person.college,
           phone: person.phone,
           email: person.email,

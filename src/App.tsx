@@ -75,6 +75,7 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
     id: string;
     member_name: string;
     member_role?: string;
+    department?: string;
     email?: string;
     phone?: string;
     linkedin_url?: string;
@@ -111,7 +112,7 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
         return {
         id: member.id,
         name: member.member_name,
-        department: '',
+        department: member.department || '',
         email: member.email || '',
         phone: member.phone || '',
         linkedin: member.linkedin_url || '',
@@ -119,6 +120,7 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
       };
       });
     const projectParts = [
+      row.problem_statement && row.project_title ? row.problem_statement : '',
       row.project_summary,
       row.proposed_solution ? 'Proposed solution: ' + row.proposed_solution : '',
     ].filter(Boolean);
@@ -694,7 +696,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         )}
         {openSectionId === 'pitching-slots' && (
           <PitchingSlotsSection
-            team={activeTeam}
+            team={displayedTeam}
             slots={
               sharedRecords.__initializedModules?.includes('pitchingSlots')
                 ? sharedPitchingSlots

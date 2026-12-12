@@ -31,6 +31,8 @@ type Team = {
   demo_url?: string | null;
   college_name?: string | null;
   display_order?: number | null;
+  checked_in?: boolean | null;
+  checked_in_at?: string | null;
   finalist_members?: Member[];
 };
 
@@ -96,7 +98,7 @@ function TeamCard({ team, teamNumber }: { team: Team; teamNumber: number }) {
       <span className={`rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[.16em] ${TRACK_ACCENTS[team.track] || 'border-white/20 text-white/60'}`}>{team.track}</span>
       <ArrowUpRight className="shrink-0 text-white/35 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-emerald-200" size={19} />
     </div>
-    <p className="mt-5 text-[10px] font-semibold uppercase tracking-[.22em] text-emerald-300/70">Team {String(teamNumber).padStart(2, '0')}</p>
+    <div className="mt-5 flex flex-wrap items-center gap-2"><p className="text-[10px] font-semibold uppercase tracking-[.22em] text-emerald-300/70">Team {String(teamNumber).padStart(2, '0')}</p><span className={`rounded-full border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider ${team.checked_in ? 'border-emerald-300/40 text-emerald-200' : 'border-amber-200/30 text-amber-100/75'}`}>{team.checked_in ? 'Final Check-In Complete' : 'Final Check-In Pending'}</span></div>
     <div className="mt-3 flex items-center gap-3">
       {team.logo_url ? <img src={team.logo_url} alt="" className="h-12 w-12 rounded-xl border border-white/10 bg-black/30 object-cover" /> : <div className="grid h-12 w-12 place-items-center rounded-xl border border-emerald-300/20 bg-emerald-300/10 text-lg font-bold text-emerald-200">{team.team_name.slice(0, 1)}</div>}
       <div><h2 className="text-2xl leading-none tracking-wide">{team.team_name}</h2><p className="mt-1 text-xs text-white/40">{team.college_name || 'IGNITE 2.0 Finalist'}</p></div>
@@ -208,6 +210,7 @@ function ProfilePage({ slug }: { slug: string }) {
       <div className="mt-7 flex flex-wrap gap-2"><ExternalLink href={team.demo_url}><Globe2 size={15} />Live demo</ExternalLink><ExternalLink href={team.github_url}><Github size={15} />GitHub</ExternalLink></div>
       {profileQr && <div className="mt-8 inline-flex items-center gap-4 rounded-2xl border border-emerald-300/20 bg-white/[.035] p-4"><svg viewBox={`0 0 ${profileQr.size + 8} ${profileQr.size + 8}`} role="img" aria-label={`QR code linking to ${team.team_name} profile`} shapeRendering="crispEdges" className="h-28 w-28 rounded-lg bg-white p-2">{profileQr.modules.map((row, r) => row.map((dark, col) => dark ? <rect key={`${r}-${col}`} x={col + 4} y={r + 4} width="1" height="1" fill="#000" /> : null))}</svg><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-emerald-300">Team profile QR</p><p className="mt-2 max-w-xs text-sm leading-6 text-white/55">Scan to open this team's live profile page.</p><a className="mt-2 inline-block text-xs text-emerald-200 underline underline-offset-4" href={`${window.location.origin}/finalists/${encodeURIComponent(team.team_slug)}`}>Open profile link</a><button type="button" onClick={() => downloadTeamProfileQrSheet(`${window.location.origin}/finalists/${encodeURIComponent(team.team_slug)}`, team.team_name)} className="mt-3 inline-flex rounded-full border border-emerald-300/40 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-300/10">Download A4 QR Sheet</button></div></div>}
     </section>
+    <section className="border-b border-white/10 py-6"><p className={`inline-flex rounded-full border px-3 py-2 text-xs font-semibold uppercase tracking-[.16em] ${team.checked_in ? 'border-emerald-300/40 text-emerald-200' : 'border-amber-200/30 text-amber-100/75'}`}>{team.checked_in ? 'Final Check-In Complete' : 'Final Check-In Pending'}</p>{team.checked_in_at && <p className="mt-2 text-xs text-white/40">Checked in at {new Date(team.checked_in_at).toLocaleString()}</p>}</section>
     <section className="grid gap-10 border-b border-white/10 py-12 md:grid-cols-2">
       <div><p className="mb-4 text-[10px] font-semibold uppercase tracking-[.24em] text-emerald-300">01 / The challenge</p><h2 className="mb-4 text-3xl">Problem statement</h2><p className="whitespace-pre-line text-sm leading-8 text-white/60">{team.problem_statement || 'Details will be shared soon.'}</p></div>
       <div><p className="mb-4 text-[10px] font-semibold uppercase tracking-[.24em] text-emerald-300">02 / The approach</p><h2 className="mb-4 text-3xl">Proposed solution</h2><p className="whitespace-pre-line text-sm leading-8 text-white/60">{team.proposed_solution || 'Details will be shared soon.'}</p></div>

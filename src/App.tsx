@@ -95,6 +95,7 @@ async function fetchFinalistTeams(teamSlug?: string): Promise<ParticipantTeam[]>
     registration_status?: ParticipantTeam['registrationStatus'];
     checked_in?: boolean;
     checked_in_at?: string;
+    assigned_volunteer_id?: string;
     college_name?: string;
     track?: string;
     project_title?: string;
@@ -155,7 +156,7 @@ async function fetchFinalistTeams(teamSlug?: string): Promise<ParticipantTeam[]>
       projectAbstract: projectParts.join('\n\n'),
       members,
       assignedPitchSlotId: '',
-      assignedVolunteerId: '',
+      assignedVolunteerId: row.assigned_volunteer_id || '',
     };
   });
 }
@@ -570,6 +571,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
       displayedTeam.registrationId,
       displayedTeam.teamName,
     ].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean);
+    const assignedVolunteerKey = String(displayedTeam.assignedVolunteerId || '').trim().toLowerCase();
     const people = Array.isArray(sharedRecords.people) ? sharedRecords.people : [];
 
     return people
@@ -579,9 +581,10 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         const assignedName = String(person.assignedTeamName || '').trim().toLowerCase();
         const hasAssignment = Boolean(assignedId || assignedName);
         const assignedHere = teamKeys.some((key) => key === assignedId || key === assignedName);
-        if (hasAssignment && !assignedHere) return false;
+        const isAssignedVolunteer = Boolean(assignedVolunteerKey) && [person?.code, person?.name, person?.id].some((value: unknown) => String(value || '').trim().toLowerCase() === assignedVolunteerKey);
+        if (hasAssignment && !assignedHere && !isAssignedVolunteer) return false;
         const volunteerTrackKey = trackKey(String(person.category || person.roleTitle || ''));
-        return assignedHere || (Boolean(currentTrackKey) && volunteerTrackKey === currentTrackKey);
+        return assignedHere || isAssignedVolunteer || (Boolean(currentTrackKey) && volunteerTrackKey === currentTrackKey);
       })
       .sort((a: any, b: any) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)) || String(a.name || '').localeCompare(String(b.name || '')))
       .map((person: any) => ({

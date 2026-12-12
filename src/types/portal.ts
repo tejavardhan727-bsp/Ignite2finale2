@@ -33,6 +33,7 @@ export interface TeamMember {
 export interface ParticipantTeam {
   profileKey: string;
   profileLabel: string;
+  teamNumber?: number;
   teamId: string;
   registrationId: string;
   teamName: string;

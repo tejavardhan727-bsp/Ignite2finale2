@@ -120,7 +120,7 @@ export interface JudgeProfile {
   college: string;
   phone: string;
   email: string;
-  linkedin: string;
+  linkedin?: string;
 }
 
 export interface OrganisingMember {

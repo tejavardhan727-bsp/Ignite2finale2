@@ -70,7 +70,7 @@ async function fetchAdminPortalRecords(): Promise<Record<string, any[]>> {
   }, {} as Record<string, any[]>);
 }
 
-async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
+async function fetchFinalistTeams(teamSlug?: string): Promise<ParticipantTeam[]> {
   interface SupabaseMemberRow {
     id: string;
     member_name: string;
@@ -100,6 +100,9 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
     finalist_members?: SupabaseMemberRow[];
   }
   const query = new URLSearchParams({ select: '*,finalist_members(*)', order: 'display_order.asc,team_name.asc' });
+  // Individual profile routes fetch only their own row and its members. This
+  // avoids waiting for the full finalist directory before rendering the profile.
+  if (teamSlug) query.set('team_slug', `eq.${teamSlug}`);
   const response = await fetch(SUPABASE_URL + '/rest/v1/finalist_teams?' + query.toString(), {
     headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
   });
@@ -293,30 +296,61 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
   useEffect(() => {
     let active = true;
-    const refreshSharedPortal = async () => {
+    const refreshTeams = async () => {
       try {
-        const [teams, records] = await Promise.all([fetchFinalistTeams(), fetchAdminPortalRecords()]);
-        if (!active) return;
-        setFinalistTeams((previous) => JSON.stringify(previous) === JSON.stringify(teams) ? previous : teams);
-        setSharedRecords((previous) => JSON.stringify(previous) === JSON.stringify(records) ? previous : records);
+        const teams = await fetchFinalistTeams(initialTeamSlug);
+        if (active) setFinalistTeams((previous) =>
+          JSON.stringify(previous) === JSON.stringify(teams) ? previous : teams
+        );
       } catch (error) {
-        if (active) console.error('Shared portal refresh failed:', error);
+        if (active) console.error('Finalist data refresh failed:', error);
       }
     };
-    void refreshSharedPortal();
-    const unsubscribe = subscribeSupabaseChanges(SUPABASE_URL, SUPABASE_KEY, ['finalist_teams', 'finalist_members', 'admin_records'], () => void refreshSharedPortal());
-    const interval = window.setInterval(() => void refreshSharedPortal(), 30000);
-    const onVisibilityChange = () => { if (document.visibilityState === 'visible') void refreshSharedPortal(); };
+    const refreshRecords = async () => {
+      try {
+        const records = await fetchAdminPortalRecords();
+        if (active) setSharedRecords((previous) =>
+          JSON.stringify(previous) === JSON.stringify(records) ? previous : records
+        );
+      } catch (error) {
+        if (active) console.error('Shared portal records refresh failed:', error);
+      }
+    };
+
+    // Load the requested team's profile independently of operational portal
+    // records so slow unrelated modules cannot delay the team details screen.
+    void refreshTeams();
+    void refreshRecords();
+
+    const unsubscribeTeams = subscribeSupabaseChanges(
+      SUPABASE_URL, SUPABASE_KEY, ['finalist_teams', 'finalist_members'], () => void refreshTeams()
+    );
+    const unsubscribeRecords = subscribeSupabaseChanges(
+      SUPABASE_URL, SUPABASE_KEY, ['admin_records'], () => void refreshRecords()
+    );
+    const interval = window.setInterval(() => {
+      void refreshTeams();
+      void refreshRecords();
+    }, 60000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshTeams();
+        void refreshRecords();
+      }
+    };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       active = false;
-      unsubscribe();
+      unsubscribeTeams();
+      unsubscribeRecords();
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, []);
+  }, [initialTeamSlug]);
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY  useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(portalState));
     } catch {

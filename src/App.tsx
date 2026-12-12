@@ -447,6 +447,14 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
     setCouponLoading(true);
     setCouponError('');
     void refreshCoupons();
+    // A privacy-safe signal table broadcasts only that this team's coupon state
+    // changed; the signed Edge Function remains the only source of coupon details.
+    const unsubscribeCoupons = subscribeSupabaseChanges(
+      SUPABASE_URL,
+      SUPABASE_KEY,
+      ['coupon_status_signals'],
+      () => void refreshCoupons(),
+    );
     const fallback = window.setInterval(() => void refreshCoupons(), 15000);
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') void refreshCoupons();
@@ -454,6 +462,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       active = false;
+      unsubscribeCoupons();
       window.clearInterval(fallback);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };

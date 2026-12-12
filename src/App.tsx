@@ -740,10 +740,10 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 }
 
 export default function App() {
-  const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
   // Use one database-backed directory/profile template for every finalist.
   // Support both historic singular links and the canonical plural route.
-  if (path === '/finalist' || path === '/finalists' || /^\\/finalists?\\/[^/]+$/.test(path)) {
+  if (path === '/finalist' || path === '/finalists' || /^\/finalists?\/[^/]+$/.test(path)) {
     return <FinalistsDirectory />;
   }
   return <PortalApp />;

@@ -44,7 +44,6 @@ export interface ParticipantTeam {
   degree?: string;
   teamSize?: number;
   offlineParticipation?: string;
-  pptUrl?: string;
   projectTitle: string;
   projectAbstract: string;
   members: TeamMember[];

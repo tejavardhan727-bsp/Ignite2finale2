@@ -35,6 +35,12 @@ type Team = {
 };
 
 const TRACKS = ['All Tracks', 'Sustainable Development', 'Agentic AI and Web Development', 'IoT, Robotics and Automation'];
+const OFFICIAL_TEAM_NUMBERS: Record<string, number> = {
+  biobloom:1,kilbsys:2,glorex:3,biocircuits:4,infiniteignity:5,ign8:6,hawks:7,vanguardiff:8,elevatex:9,schrodingerscat:10,hector44:11,alpha:12,teamlevana:13,squad:14,darkdecoders:15,ccoda:16,nexusfirst:17,ripplers:18,famstrix:19,logicloop:20,embeddedrebels:21,quadrant:22,raghava:23,techhunters:24,quantumminds:25,cigazz:26,gandivax:27,localx:28,bitblazers:29,zinia:30,revoltx:31,teamnexus:32,thermotech:33,
+};
+const officialTeamNumber = (name: string, fallback: number) =>
+  OFFICIAL_TEAM_NUMBERS[name.toLowerCase().replace(/[^a-z0-9]/g, '')] ?? fallback;
+
 const TRACK_ACCENTS: Record<string, string> = {
   'Sustainable Development': 'text-emerald-300 border-emerald-400/30 bg-emerald-400/10',
   'Agentic AI and Web Development': 'text-cyan-300 border-cyan-400/30 bg-cyan-400/10',
@@ -148,7 +154,7 @@ function DirectoryPage() {
     </div>
     {loading ? <LoadingState /> : error ? <ErrorState message={error} /> : <>
       <p className="mb-5 text-xs text-white/35">Showing {filtered.length} of {teams.length} teams</p>
-      {filtered.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((team) => <TeamCard key={team.id} team={team} teamNumber={team.display_order ?? teams.indexOf(team) + 1} />)}</div> : <div className="rounded-2xl border border-white/10 p-10 text-center text-white/50">No teams match that search. Try another name or track.</div>}
+      {filtered.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((team) => <TeamCard key={team.id} team={team} teamNumber={officialTeamNumber(team.team_name, teams.indexOf(team) + 1)} />)}</div> : <div className="rounded-2xl border border-white/10 p-10 text-center text-white/50">No teams match that search. Try another name or track.</div>}
     </>}
     <footer className="mt-16 border-t border-white/10 pt-6 text-xs text-white/30">IGNITE 2.0 Finale · Celebrating ideas that move the future forward.</footer>
   </PageShell>;
@@ -195,7 +201,7 @@ function ProfilePage({ slug }: { slug: string }) {
       <span className={`inline-flex rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[.18em] ${TRACK_ACCENTS[team.track] || 'border-white/20 text-white/60'}`}>{team.track}</span>
       <div className="mt-7 flex flex-col gap-7 sm:flex-row sm:items-center">
         {team.logo_url && <img src={team.logo_url} alt={`${team.team_name} logo`} className="h-24 w-24 rounded-2xl border border-white/10 bg-black/30 object-cover" />}
-        <div><p className="mb-2 text-xs uppercase tracking-[.24em] text-emerald-300">Team {String(team.display_order ?? 1).padStart(2, '0')} · Finalist team</p><h1 className="text-5xl leading-none sm:text-7xl">{team.team_name}<span className="text-emerald-300">.</span></h1><p className="mt-3 text-sm text-white/45">{team.college_name}</p></div>
+        <div><p className="mb-2 text-xs uppercase tracking-[.24em] text-emerald-300">Team {String(officialTeamNumber(team.team_name, 1)).padStart(2, '0')} · Finalist team</p><h1 className="text-5xl leading-none sm:text-7xl">{team.team_name}<span className="text-emerald-300">.</span></h1><p className="mt-3 text-sm text-white/45">{team.college_name}</p></div>
       </div>
       <h2 className="mt-10 max-w-4xl text-3xl leading-tight sm:text-5xl">{team.project_title || 'Project overview'}</h2>
       {team.project_summary && <p className="mt-5 max-w-3xl text-base leading-8 text-white/65">{team.project_summary}</p>}

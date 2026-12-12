@@ -91,7 +91,7 @@ function ErrorState({ message }: { message: string }) {
 }
 
 function TeamCard({ team, teamNumber }: { team: Team; teamNumber: number }) {
-  return <a href={`/finalists/${encodeURIComponent(team.team_slug)}`} className="group flex h-full flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-5 transition duration-300 hover:-translate-y-1 hover:border-emerald-300/40 hover:bg-white/[0.06] sm:p-6">
+  return <article className="group flex h-full flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-5 transition duration-300 hover:-translate-y-1 hover:border-emerald-300/40 hover:bg-white/[0.06] sm:p-6">
     <div className="flex items-start justify-between gap-3">
       <span className={`rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[.16em] ${TRACK_ACCENTS[team.track] || 'border-white/20 text-white/60'}`}>{team.track}</span>
       <ArrowUpRight className="shrink-0 text-white/35 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-emerald-200" size={19} />
@@ -110,7 +110,7 @@ function TeamCard({ team, teamNumber }: { team: Team; teamNumber: number }) {
     <div className="mt-5 border-t border-white/10 pt-4">
       <div className="mb-3 flex items-center gap-2 text-xs text-white/45"><Users size={14} />{team.finalist_members?.length || 0} team members</div>
       <div className="space-y-2">
-        {(team.finalist_members || []).map((member) => <div key={member.id} className="flex items-center justify-between gap-3 text-sm"><span className="text-white/75">{member.member_name}</span>{member.linkedin_url && <a href={member.linkedin_url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} aria-label={member.member_name + ' LinkedIn'} className="shrink-0 text-emerald-200/75 hover:text-emerald-100"><Linkedin size={16} /></a>}</div>)}
+        {(team.finalist_members || []).map((member) => <div key={member.id} className="flex items-center justify-between gap-3 text-sm"><span className="text-white/75">{member.member_name}</span>{member.linkedin_url && <a href={member.linkedin_url} target="_blank" rel="noreferrer"  aria-label={member.member_name + ' LinkedIn'} className="shrink-0 text-emerald-200/75 hover:text-emerald-100"><Linkedin size={16} /></a>}</div>)}
       </div>
       <span className="mt-4 inline-block text-xs text-emerald-200">View full profile ↗</span>
     </div>

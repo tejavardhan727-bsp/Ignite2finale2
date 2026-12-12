@@ -84,19 +84,30 @@ function ErrorState({ message }: { message: string }) {
   return <div className="rounded-2xl border border-rose-300/20 bg-rose-300/5 p-6 text-rose-100"><p className="font-semibold">We couldn’t load this page.</p><p className="mt-2 text-sm text-rose-100/70">{message}</p><button onClick={() => window.location.reload()} className="mt-4 rounded-full border border-rose-200/30 px-4 py-2 text-sm hover:bg-rose-200/10">Try again</button></div>;
 }
 
-function TeamCard({ team }: { team: Team }) {
+function TeamCard({ team, teamNumber }: { team: Team; teamNumber: number }) {
   return <a href={`/finalists/${encodeURIComponent(team.team_slug)}`} className="group flex h-full flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-5 transition duration-300 hover:-translate-y-1 hover:border-emerald-300/40 hover:bg-white/[0.06] sm:p-6">
     <div className="flex items-start justify-between gap-3">
       <span className={`rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[.16em] ${TRACK_ACCENTS[team.track] || 'border-white/20 text-white/60'}`}>{team.track}</span>
       <ArrowUpRight className="shrink-0 text-white/35 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-emerald-200" size={19} />
     </div>
-    <div className="mt-7 flex items-center gap-3">
+    <p className="mt-5 text-[10px] font-semibold uppercase tracking-[.22em] text-emerald-300/70">Team {String(teamNumber).padStart(2, '0')}</p>
+    <div className="mt-3 flex items-center gap-3">
       {team.logo_url ? <img src={team.logo_url} alt="" className="h-12 w-12 rounded-xl border border-white/10 bg-black/30 object-cover" /> : <div className="grid h-12 w-12 place-items-center rounded-xl border border-emerald-300/20 bg-emerald-300/10 text-lg font-bold text-emerald-200">{team.team_name.slice(0, 1)}</div>}
       <div><h2 className="text-2xl leading-none tracking-wide">{team.team_name}</h2><p className="mt-1 text-xs text-white/40">{team.college_name || 'IGNITE 2.0 Finalist'}</p></div>
     </div>
     <h3 className="mt-6 text-lg font-semibold text-white/90">{team.project_title || 'Project details coming soon'}</h3>
-    <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-white/55">{team.project_summary || team.problem_statement || 'Explore the team profile to learn more about their project.'}</p>
-    <div className="mt-6 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-white/45"><Users size={14} />{team.finalist_members?.length || 0} team members<span className="ml-auto text-emerald-200">View profile</span></div>
+    <div className="mt-3 flex-1">
+      <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-emerald-300/70">Problem statement</p>
+      <p className="mt-2 whitespace-pre-line text-sm leading-6 text-white/60">{team.problem_statement || team.project_summary || 'Problem statement details will be shared soon.'}</p>
+      {team.proposed_solution && <p className="mt-3 text-sm leading-6 text-white/45"><span className="font-semibold text-white/65">Proposed solution: </span>{team.proposed_solution}</p>}
+    </div>
+    <div className="mt-5 border-t border-white/10 pt-4">
+      <div className="mb-3 flex items-center gap-2 text-xs text-white/45"><Users size={14} />{team.finalist_members?.length || 0} team members</div>
+      <div className="space-y-2">
+        {(team.finalist_members || []).map((member) => <div key={member.id} className="flex items-center justify-between gap-3 text-sm"><span className="text-white/75">{member.member_name}</span>{member.linkedin_url && <a href={member.linkedin_url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} aria-label={member.member_name + ' LinkedIn'} className="shrink-0 text-emerald-200/75 hover:text-emerald-100"><Linkedin size={16} /></a>}</div>)}
+      </div>
+      <span className="mt-4 inline-block text-xs text-emerald-200">View full profile ↗</span>
+    </div>
   </a>;
 }
 
@@ -137,7 +148,7 @@ function DirectoryPage() {
     </div>
     {loading ? <LoadingState /> : error ? <ErrorState message={error} /> : <>
       <p className="mb-5 text-xs text-white/35">Showing {filtered.length} of {teams.length} teams</p>
-      {filtered.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((team) => <TeamCard key={team.id} team={team} />)}</div> : <div className="rounded-2xl border border-white/10 p-10 text-center text-white/50">No teams match that search. Try another name or track.</div>}
+      {filtered.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((team) => <TeamCard key={team.id} team={team} teamNumber={team.display_order ?? teams.indexOf(team) + 1} />)}</div> : <div className="rounded-2xl border border-white/10 p-10 text-center text-white/50">No teams match that search. Try another name or track.</div>}
     </>}
     <footer className="mt-16 border-t border-white/10 pt-6 text-xs text-white/30">IGNITE 2.0 Finale · Celebrating ideas that move the future forward.</footer>
   </PageShell>;
@@ -184,7 +195,7 @@ function ProfilePage({ slug }: { slug: string }) {
       <span className={`inline-flex rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[.18em] ${TRACK_ACCENTS[team.track] || 'border-white/20 text-white/60'}`}>{team.track}</span>
       <div className="mt-7 flex flex-col gap-7 sm:flex-row sm:items-center">
         {team.logo_url && <img src={team.logo_url} alt={`${team.team_name} logo`} className="h-24 w-24 rounded-2xl border border-white/10 bg-black/30 object-cover" />}
-        <div><p className="mb-2 text-xs uppercase tracking-[.24em] text-white/40">Finalist team</p><h1 className="text-5xl leading-none sm:text-7xl">{team.team_name}<span className="text-emerald-300">.</span></h1><p className="mt-3 text-sm text-white/45">{team.college_name}</p></div>
+        <div><p className="mb-2 text-xs uppercase tracking-[.24em] text-emerald-300">Team {String(team.display_order ?? 1).padStart(2, '0')} · Finalist team</p><h1 className="text-5xl leading-none sm:text-7xl">{team.team_name}<span className="text-emerald-300">.</span></h1><p className="mt-3 text-sm text-white/45">{team.college_name}</p></div>
       </div>
       <h2 className="mt-10 max-w-4xl text-3xl leading-tight sm:text-5xl">{team.project_title || 'Project overview'}</h2>
       {team.project_summary && <p className="mt-5 max-w-3xl text-base leading-8 text-white/65">{team.project_summary}</p>}

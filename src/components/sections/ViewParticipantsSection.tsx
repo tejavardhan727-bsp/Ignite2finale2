@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ExternalLink,
@@ -22,20 +22,26 @@ function formatLinkedinHandle(url: string): string {
 }
 
 const OFFICIAL_TEAM_NUMBERS: Record<string, number> = {
-  'biobloom':1,'kilbsys':2,'glorex':3,'biocircuit':4,'infiniteignity':5,'ign8':6,'hawks':7,'vangaurdiff':8,'elevatex':9,'schrodingerscat':10,'hector44':11,'alpha':12,'teamlevana':13,'squad':14,'darkdecoders':15,'ccoda':16,'nexusfirst':17,'ripplers':18,'famstrix':19,'logicloop':20,'embeddedrebels':21,'quadrant':22,'raghava':23,'techhunters':24,'quantumminds':25,'cigazz':26,'gandivax':27,'localx':28,'bitblazers':29,'zinia':30,'revoltx':31,'teamnexus':32,'thermotech':33,
+  'biobloom':1,'kilbsys':2,'glorex':3,'biocircuits':4,'infiniteignity':5,'ign8':6,'hawks':7,'vanguardiff':8,'elevatex':9,'schrodingerscat':10,'hector44':11,'alpha':12,'teamlevana':13,'squad':14,'darkdecoders':15,'ccoda':16,'nexusfirst':17,'ripplers':18,'famstrix':19,'logicloop':20,'embeddedrebels':21,'quadrant':22,'raghava':23,'techhunters':24,'quantumminds':25,'cigazz':26,'gandivax':27,'localx':28,'bitblazers':29,'zinia':30,'revoltx':31,'teamnexus':32,'thermotech':33,
 };
-const officialTeamNumber = (name: string, fallback: number) => OFFICIAL_TEAM_NUMBERS[name.toLowerCase().replace(/[^a-z0-9]/g, '')] || fallback;
+const officialTeamNumber = (name: string, fallback: number) => OFFICIAL_TEAM_NUMBERS[name.toLowerCase().replace(/[^a-z0-9]/g, '')] ?? fallback;
 
 export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = ({ teams }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedTeamIds, setExpandedTeamIds] = useState<string[]>([]);
 
+  // Show every finalist's required details immediately; no team is hidden behind a click.
+  useEffect(() => {
+    setExpandedTeamIds(teams.map((team) => team.teamId));
+  }, [teams]);
+
   const indexedTeams = useMemo(
     () =>
       teams.map((team, idx) => ({
         team,
+        teamNumber: officialTeamNumber(team.teamName, idx + 1),
         teamNumberLabel: `Team ${String(officialTeamNumber(team.teamName, idx + 1)).padStart(2, '0')}`,
-      })),
+      })).sort((a, b) => a.teamNumber - b.teamNumber),
     [teams]
   );
 

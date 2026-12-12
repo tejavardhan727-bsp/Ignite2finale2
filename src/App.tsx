@@ -48,8 +48,8 @@ import type {
 
 const STORAGE_KEY = 'ignite_2_portal_state_v3';
 
-const SUPABASE_URL = 'https://iwyvxvnazpabhixogcks.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_7gwQdjQA-kiqJctUj0ZuhQ_uw-q9do8';
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || 'https://iwyvxvnazpabhixogcks.supabase.co').replace(/\/$/, '');
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_7gwQdjQA-kiqJctUj0ZuhQ_uw-q9do8';
 
 async function fetchAdminPortalRecords(): Promise<Record<string, any[]>> {
   const query = new URLSearchParams({ select: 'module,record_key,payload', module: 'neq.auditLogs' });

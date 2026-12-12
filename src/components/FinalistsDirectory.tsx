@@ -112,9 +112,9 @@ function TeamCard({ team, teamNumber }: { team: Team; teamNumber: number }) {
       <div className="space-y-2">
         {(team.finalist_members || []).map((member) => <div key={member.id} className="flex items-center justify-between gap-3 text-sm"><span className="text-white/75">{member.member_name}</span>{member.linkedin_url && <a href={member.linkedin_url} target="_blank" rel="noreferrer"  aria-label={member.member_name + ' LinkedIn'} className="shrink-0 text-emerald-200/75 hover:text-emerald-100"><Linkedin size={16} /></a>}</div>)}
       </div>
-      <span className="mt-4 inline-block text-xs text-emerald-200">View full profile ↗</span>
+      <a href={`/finalists/${encodeURIComponent(team.team_slug)}`} className="mt-4 inline-flex text-xs font-semibold text-emerald-200 hover:text-emerald-100">Open full profile ↗</a>
     </div>
-  </a>;
+  </article>;
 }
 
 function DirectoryPage() {

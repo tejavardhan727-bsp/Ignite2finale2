@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { generateCouponQrMatrix } from '../utils/qrGenerator';
+import { subscribeSupabaseChanges } from '../lib/supabaseRealtime';
 import { ArrowLeft, ArrowUpRight, Github, Globe2, Linkedin, Search, Sparkles, Users } from 'lucide-react';
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || 'https://iwyvxvnazpabhixogcks.supabase.co').replace(/\/$/, '');
@@ -106,7 +108,12 @@ function DirectoryPage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    fetchTeams().then(setTeams).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Please try again.')).finally(() => setLoading(false));
+    let active = true;
+    const refresh = () => fetchTeams().then((rows) => { if (active) setTeams(rows); }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : 'Please try again.'); }).finally(() => { if (active) setLoading(false); });
+    void refresh();
+    const unsubscribe = subscribeSupabaseChanges(SUPABASE_URL, SUPABASE_KEY, ['finalist_teams', 'finalist_members'], refresh);
+    const fallback = window.setInterval(refresh, 30000);
+    return () => { active = false; unsubscribe(); window.clearInterval(fallback); };
   }, []);
 
   const filtered = useMemo(() => teams.filter((team) => {
@@ -141,8 +148,13 @@ function ProfilePage({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   useEffect(() => {
-    fetchTeams(slug).then((rows) => setTeam(rows[0] || null)).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Please try again.')).finally(() => setLoading(false));
+    let active = true;
+    const refresh = () => fetchTeams(slug).then((rows) => { if (active) setTeam(rows[0] || null); }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : 'Please try again.'); }).finally(() => { if (active) setLoading(false); });
+    void refresh();
+    const unsubscribe = subscribeSupabaseChanges(SUPABASE_URL, SUPABASE_KEY, ['finalist_teams', 'finalist_members'], refresh);
+    return () => { active = false; unsubscribe(); };
   }, [slug]);
+  const profileQr = useMemo(() => team ? generateCouponQrMatrix(`${window.location.origin}/finalists/${encodeURIComponent(team.team_slug)}`) : null, [team]);
 
   if (loading) return <PageShell><LoadingState /></PageShell>;
   if (error) return <PageShell><BackLink /><div className="mt-8"><ErrorState message={error} /></div></PageShell>;
@@ -159,6 +171,7 @@ function ProfilePage({ slug }: { slug: string }) {
       <h2 className="mt-10 max-w-4xl text-3xl leading-tight sm:text-5xl">{team.project_title || 'Project overview'}</h2>
       {team.project_summary && <p className="mt-5 max-w-3xl text-base leading-8 text-white/65">{team.project_summary}</p>}
       <div className="mt-7 flex flex-wrap gap-2"><ExternalLink href={team.demo_url}><Globe2 size={15} />Live demo</ExternalLink><ExternalLink href={team.github_url}><Github size={15} />GitHub</ExternalLink><ExternalLink href={team.presentation_url}>Presentation</ExternalLink></div>
+      {profileQr && <div className="mt-8 inline-flex items-center gap-4 rounded-2xl border border-emerald-300/20 bg-white/[.035] p-4"><svg viewBox={`0 0 ${profileQr.size + 8} ${profileQr.size + 8}`} role="img" aria-label={`QR code linking to ${team.team_name} profile`} shapeRendering="crispEdges" className="h-28 w-28 rounded-lg bg-white p-2">{profileQr.modules.map((row, r) => row.map((dark, col) => dark ? <rect key={`${r}-${col}`} x={col + 4} y={r + 4} width="1" height="1" fill="#000" /> : null))}</svg><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-emerald-300">Team profile QR</p><p className="mt-2 max-w-xs text-sm leading-6 text-white/55">Scan to open this team's live profile page.</p><a className="mt-2 inline-block text-xs text-emerald-200 underline underline-offset-4" href={`${window.location.origin}/finalists/${encodeURIComponent(team.team_slug)}`}>Open profile link</a></div></div>}
     </section>
     <section className="grid gap-10 border-b border-white/10 py-12 md:grid-cols-2">
       <div><p className="mb-4 text-[10px] font-semibold uppercase tracking-[.24em] text-emerald-300">01 / The challenge</p><h2 className="mb-4 text-3xl">Problem statement</h2><p className="whitespace-pre-line text-sm leading-8 text-white/60">{team.problem_statement || 'Details will be shared soon.'}</p></div>

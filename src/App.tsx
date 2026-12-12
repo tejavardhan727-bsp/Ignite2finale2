@@ -416,29 +416,39 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
       setCouponError('');
       return;
     }
-    setCouponLoading(true);
-    setCouponError('');
-    fetch(`${SUPABASE_URL}/functions/v1/ignite-food-coupons`, {
-      method: 'POST',
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'participant-coupons', teamSlug: displayedTeam.profileKey }),
-      cache: 'no-store',
-    })
-      .then(async (response) => {
+    const refreshCoupons = async () => {
+      try {
+        const response = await fetch(SUPABASE_URL + '/functions/v1/ignite-food-coupons', {
+          method: 'POST',
+          headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'participant-coupons', teamSlug: displayedTeam.profileKey }),
+          cache: 'no-store',
+        });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Could not load lunch coupons.');
-        return result;
-      })
-      .then((result) => {
-        if (active) setParticipantCoupons(Array.isArray(result.coupons) ? result.coupons : []);
-      })
-      .catch((error) => {
+        if (active) {
+          setParticipantCoupons(Array.isArray(result.coupons) ? result.coupons : []);
+          setCouponError('');
+        }
+      } catch (error) {
         if (active) setCouponError(error instanceof Error ? error.message : 'Could not load lunch coupons.');
-      })
-      .finally(() => {
+      } finally {
         if (active) setCouponLoading(false);
-      });
-    return () => { active = false; };
+      }
+    };
+    setCouponLoading(true);
+    setCouponError('');
+    void refreshCoupons();
+    const fallback = window.setInterval(() => void refreshCoupons(), 15000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refreshCoupons();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      active = false;
+      window.clearInterval(fallback);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [isIndividualProfile, displayedTeam?.profileKey]);
 
   const coupons = useMemo(() => {

@@ -90,8 +90,8 @@ export const CORRIDOR_SECTIONS: CorridorSectionMeta[] = [
     index: '08',
     title: 'View Participants',
     shortTitle: 'Participants',
-    category: 'All 23 Finalist Teams',
-    summary: 'Explore all 23 IGNITE 2.0 finalist teams, colleges, problem statements, and individual team members.',
+    category: 'All 32 Finalist Teams',
+    summary: 'Explore all 32 IGNITE 2.0 finalist teams, colleges, problem statements, and individual team members.',
     image: '/assets/cutouts/view_participants_upright.png',
     accentCue: '30 Finalist Teams',
   },
@@ -206,7 +206,7 @@ export const DEFAULT_EVENT_CONFIG: EventMetaConfig = {
   departmentName: 'PESNEXT Innovation & Incubation Centre · IIC-PESCE',
   organizerEmail: 'pesnext@pesce.ac.in',
   organizerPhone: '+91 8232 220 043',
-  totalFinalistTeams: 30,
+  totalFinalistTeams: 32,
 };
 
 export const SAMPLE_TEAMS: ParticipantTeam[] = [

@@ -92,6 +92,10 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
     problem_statement?: string;
     project_summary?: string;
     proposed_solution?: string;
+    degree?: string;
+    team_size?: number;
+    offline_14_dec?: string;
+    ppt_submitted?: string;
     finalist_members?: SupabaseMemberRow[];
   }
   const query = new URLSearchParams({ select: '*,finalist_members(*)', order: 'display_order.asc,team_name.asc' });
@@ -129,6 +133,10 @@ async function fetchFinalistTeams(): Promise<ParticipantTeam[]> {
       track: row.track || '',
       registrationStatus: row.registration_status || 'Confirmed Finalist',
       checkedIn: Boolean(row.checked_in),
+      degree: row.degree || '',
+      teamSize: row.team_size || members.length,
+      offlineParticipation: row.offline_14_dec || '',
+      pptUrl: row.ppt_submitted || '',
       projectTitle: row.project_title || row.problem_statement || 'Project details',
       projectAbstract: projectParts.join('\n\n'),
       members,

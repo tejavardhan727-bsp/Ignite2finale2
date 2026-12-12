@@ -188,7 +188,8 @@ function ProfilePage({ slug }: { slug: string }) {
 }
 
 export default function FinalistsDirectory() {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/finalists';
-  const slug = path.startsWith('/finalists/') ? decodeURIComponent(path.slice('/finalists/'.length)) : '';
+  const path = window.location.pathname.replace(/\\/+$/, '') || '/finalists';
+  const match = path.match(/^\\/finalists?\\/([^/]+)$/);
+  const slug = match ? decodeURIComponent(match[1]).toLowerCase() : '';
   return slug ? <ProfilePage slug={slug} /> : <DirectoryPage />;
 }

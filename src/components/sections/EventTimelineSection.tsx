@@ -15,7 +15,7 @@ interface EventTimelineSectionProps {
   eventConfig: EventMetaConfig;
 }
 
-// Official competition sprint start: 14 December 2026 at 9:30 AM IST (+05:30), 8-hour duration (to 5:00 PM)
+// Official competition window: 14 December 2026, 9:30 AM–5:30 PM IST (8 hours)
 const COMPETITION_START_MS = new Date('2026-12-14T09:30:00+05:30').getTime();
 const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
 const COMPETITION_END_MS = COMPETITION_START_MS + EIGHT_HOURS_MS;
@@ -286,11 +286,11 @@ export const EventTimelineSection: React.FC<EventTimelineSectionProps> = ({
   const countdown = useMemo(() => {
     if (nowMs < COMPETITION_START_MS) {
       return {
-        heading: '8-HOUR COMPETITION TIMER · STARTS 9:00 AM, 14 DEC 2026',
+        heading: '8-HOUR COMPETITION TIMER · STARTS 9:30 AM, 14 DEC 2026',
         hours: '08',
         minutes: '00',
         seconds: '00',
-        subline: 'Countdown begins live at 9:00 AM on 14 December 2026 (9:00 AM – 5:00 PM)',
+        subline: 'Countdown begins live at 9:30 AM on 14 December 2026 (9:30 AM – 5:30 PM)',
         progressPct: 0,
       };
     }
@@ -306,7 +306,7 @@ export const EventTimelineSection: React.FC<EventTimelineSectionProps> = ({
         hours: String(hrs).padStart(2, '0'),
         minutes: String(mins).padStart(2, '0'),
         seconds: String(secs).padStart(2, '0'),
-        subline: '9:00 AM – 5:00 PM Competition Window · 14 December 2026',
+        subline: '9:30 AM – 5:30 PM Competition Window · 14 December 2026',
         progressPct: Math.min(100, Math.max(0, elapsedPct)),
       };
     }
@@ -316,7 +316,7 @@ export const EventTimelineSection: React.FC<EventTimelineSectionProps> = ({
       hours: '00',
       minutes: '00',
       seconds: '00',
-      subline: 'Proceed to Valedictory and Prize Distribution (5:45 – 6:30 PM)',
+      subline: 'The 8-hour IGNITE 2.0 event window is complete (5:30 PM)',
       progressPct: 100,
     };
   }, [nowMs]);
@@ -365,7 +365,7 @@ export const EventTimelineSection: React.FC<EventTimelineSectionProps> = ({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5 text-[#44CCFF]" aria-hidden="true" />
-            8-Hour Sprint (9:00 AM – 5:00 PM)
+            8-Hour Event (9:30 AM – 5:30 PM)
           </span>
           <span aria-hidden="true" className="text-[#3F5781]">
             ·
@@ -488,11 +488,11 @@ export const EventTimelineSection: React.FC<EventTimelineSectionProps> = ({
           <ul className="mt-4 grid grid-cols-1 gap-4 font-sans text-[15px] leading-relaxed text-[#DEFFFE]/88 sm:text-base md:grid-cols-3">
             <li className="flex items-start gap-2">
               <span className="font-eyebrow text-xs font-bold text-[#44CCFF]">01.</span>
-              <span>Carry your valid college ID card for 8:00 AM registration &amp; check-in.</span>
+              <span>Registration is already completed. Report ready for the 9:30 AM kickoff.</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="font-eyebrow text-xs font-bold text-[#44CCFF]">02.</span>
-              <span>Arrive with a working prototype prepared for Mentoring Round 1 at 10:00 AM.</span>
+              <span>Be ready to begin the eight-hour event at 9:30 AM.</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="font-eyebrow text-xs font-bold text-[#44CCFF]">03.</span>

@@ -151,10 +151,28 @@ function ProfilePage({ slug }: { slug: string }) {
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    const refresh = () => fetchTeams(slug).then((rows) => { if (active) setTeam(rows[0] || null); }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : 'Please try again.'); }).finally(() => { if (active) setLoading(false); });
+    const refresh = () => fetchTeams(slug).then((rows) => {
+      if (active) {
+        setTeam(rows[0] || null);
+        setError('');
+      }
+    }).catch((e: unknown) => {
+      if (active) setError(e instanceof Error ? e.message : 'Please try again.');
+    }).finally(() => { if (active) setLoading(false); });
     void refresh();
     const unsubscribe = subscribeSupabaseChanges(SUPABASE_URL, SUPABASE_KEY, ['finalist_teams', 'finalist_members'], refresh);
-    return () => { active = false; unsubscribe(); };
+    // Keep profiles fresh if a browser drops its Realtime connection.
+    const fallback = window.setInterval(refresh, 30000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      active = false;
+      unsubscribe();
+      window.clearInterval(fallback);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [slug]);
   const profileQr = useMemo(() => team ? generateCouponQrMatrix(`${window.location.origin}/finalists/${encodeURIComponent(team.team_slug)}`) : null, [team]);
 

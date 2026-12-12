@@ -15,8 +15,8 @@ interface EventTimelineSectionProps {
   eventConfig: EventMetaConfig;
 }
 
-// Official competition sprint start: 14 December 2026 at 9:00 AM IST (+05:30), 8-hour duration (to 5:00 PM)
-const COMPETITION_START_MS = new Date('2026-12-14T09:00:00+05:30').getTime();
+// Official competition sprint start: 14 December 2026 at 9:30 AM IST (+05:30), 8-hour duration (to 5:00 PM)
+const COMPETITION_START_MS = new Date('2026-12-14T09:30:00+05:30').getTime();
 const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
 const COMPETITION_END_MS = COMPETITION_START_MS + EIGHT_HOURS_MS;
 

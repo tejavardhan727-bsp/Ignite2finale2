@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { generateCouponQrMatrix } from '../../utils/qrGenerator';
+import { downloadTeamProfileQrSheet } from '../../utils/teamQrDownload';
 import {
   CheckCircle2,
   Clock,
@@ -28,6 +29,7 @@ const TeamProfileQr: React.FC<{ value: string; teamName: string }> = ({ value, t
       <div>
         <div className="font-eyebrow text-[11px] font-bold tracking-[0.16em] text-[#00F0FF] uppercase">Team Profile QR</div>
         <p className="mt-1 text-sm text-[#DEFFFE]/80">Scan to open this team's live IGNITE 2.0 profile.</p>
+        <button type="button" onClick={() => downloadTeamProfileQrSheet(value, teamName)} className="mt-3 inline-flex items-center rounded-lg border border-[#00F0FF]/55 px-3 py-2 text-xs font-semibold text-[#00F0FF] transition hover:bg-[#00F0FF]/10">Download A4 QR Sheet</button>
       </div>
     </div>
   );
@@ -209,14 +211,6 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
             <div>
               <dt className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">Offline Participation · 14 Dec</dt>
               <dd className="mt-1 font-sans text-sm font-medium text-[#FFFFFF] sm:text-base">{team.offlineParticipation}</dd>
-            </div>
-          )}
-          {team.pptUrl && (
-            <div>
-              <dt className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">Project Presentation</dt>
-              <dd className="mt-1 font-sans text-sm font-medium text-[#FFFFFF] sm:text-base">
-                <a href={team.pptUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#44CCFF] hover:text-[#00F0FF]">Open PPT <ExternalLink className="h-3 w-3" aria-hidden="true" /></a>
-              </dd>
             </div>
           )}
         </dl>

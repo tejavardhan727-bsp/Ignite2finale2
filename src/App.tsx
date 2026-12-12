@@ -739,10 +739,19 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  // Use one database-backed directory/profile template for every finalist.
-  // Support both historic singular links and the canonical plural route.
-  if (path === '/finalist' || path === '/finalists' || /^\/finalists?\/[^/]+$/.test(path)) {
+  // Keep the database-backed team directory at the collection routes.
+  if (path === '/finalist' || path === '/finalists') {
     return <FinalistsDirectory />;
   }
+
+  // Restore the original immersive video + tunnel experience for each team.
+  // PortalApp resolves this slug against the live Supabase finalist records,
+  // while preserving the original website frontend and section interactions.
+  const profileMatch = path.match(/^\/finalists?\/([^/]+)$/);
+  if (profileMatch) {
+    return <PortalApp initialTeamSlug={decodeURIComponent(profileMatch[1])} />;
+  }
+
+  // The main website always opens with its original intro video and tunnel.
   return <PortalApp />;
 }

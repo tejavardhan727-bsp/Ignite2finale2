@@ -21,6 +21,11 @@ function formatLinkedinHandle(url: string): string {
   }
 }
 
+const OFFICIAL_TEAM_NUMBERS: Record<string, number> = {
+  'biobloom':1,'kilbsys':2,'glorex':3,'biocircuit':4,'infiniteignity':5,'ign8':6,'hawks':7,'vangaurdiff':8,'elevatex':9,'schrodingerscat':10,'hector44':11,'alpha':12,'teamlevana':13,'squad':14,'darkdecoders':15,'ccoda':16,'nexusfirst':17,'ripplers':18,'famstrix':19,'logicloop':20,'embeddedrebels':21,'quadrant':22,'raghava':23,'techhunters':24,'quantumminds':25,'cigazz':26,'gandivax':27,'localx':28,'bitblazers':29,'zinia':30,'revoltx':31,'teamnexus':32,'thermotech':33,
+};
+const officialTeamNumber = (name: string, fallback: number) => OFFICIAL_TEAM_NUMBERS[name.toLowerCase().replace(/[^a-z0-9]/g, '')] || fallback;
+
 export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = ({ teams }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedTeamIds, setExpandedTeamIds] = useState<string[]>([]);
@@ -29,7 +34,7 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
     () =>
       teams.map((team, idx) => ({
         team,
-        teamNumberLabel: `Team ${String(idx + 1).padStart(2, '0')}`,
+        teamNumberLabel: `Team ${String(officialTeamNumber(team.teamName, idx + 1)).padStart(2, '0')}`,
       })),
     [teams]
   );
@@ -173,6 +178,7 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                 {/* Expanded Problem Statement & Team Members Details (LinkedIn Only — No Phone/Email) */}
                 {isOpen && (
                   <div className="space-y-6 border-t border-[#3F5781]/45 bg-[#000000]/70 px-5 py-6 sm:px-6">
+                    <div className="mb-3 inline-flex rounded-full border border-[#00F0FF]/45 bg-[#00F0FF]/10 px-3 py-1 font-eyebrow text-[11px] font-bold tracking-[0.16em] text-[#00F0FF] uppercase">{team.track || 'Track not listed'}</div>
                     <div className="space-y-2.5 border-b border-[#3F5781]/35 pb-5">
                       <span className="font-eyebrow text-xs font-bold tracking-[0.16em] text-[#00F0FF] uppercase">
                         Problem Statement

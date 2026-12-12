@@ -143,6 +143,7 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
                   ? 'On-site team registration and ID verification completed.'
                   : 'Pending on-site check-in at the AICTE IDEA Lab registration desk.'}
               </p>
+              {team.checkedIn && team.checkedInAt && <p className="mt-2 font-sans text-xs text-[#34D399]">Checked in at {new Date(team.checkedInAt).toLocaleString()}</p>}
             </div>
           </div>
 

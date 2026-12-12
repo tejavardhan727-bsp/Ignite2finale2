@@ -12,6 +12,7 @@ type Member = {
   member_role?: string | null;
   bio?: string | null;
   linkedin_url?: string | null;
+  photo_url?: string | null;
   display_order?: number | null;
 };
 
@@ -27,6 +28,7 @@ type Team = {
   technologies?: string[] | null;
   logo_url?: string | null;
   presentation_url?: string | null;
+  ppt_submitted?: string | null;
   github_url?: string | null;
   demo_url?: string | null;
   college_name?: string | null;
@@ -170,7 +172,7 @@ function ProfilePage({ slug }: { slug: string }) {
       </div>
       <h2 className="mt-10 max-w-4xl text-3xl leading-tight sm:text-5xl">{team.project_title || 'Project overview'}</h2>
       {team.project_summary && <p className="mt-5 max-w-3xl text-base leading-8 text-white/65">{team.project_summary}</p>}
-      <div className="mt-7 flex flex-wrap gap-2"><ExternalLink href={team.demo_url}><Globe2 size={15} />Live demo</ExternalLink><ExternalLink href={team.github_url}><Github size={15} />GitHub</ExternalLink><ExternalLink href={team.presentation_url}>Presentation</ExternalLink></div>
+      <div className="mt-7 flex flex-wrap gap-2"><ExternalLink href={team.demo_url}><Globe2 size={15} />Live demo</ExternalLink><ExternalLink href={team.github_url}><Github size={15} />GitHub</ExternalLink><ExternalLink href={team.presentation_url || team.ppt_submitted}>Presentation / PPT</ExternalLink></div>
       {profileQr && <div className="mt-8 inline-flex items-center gap-4 rounded-2xl border border-emerald-300/20 bg-white/[.035] p-4"><svg viewBox={`0 0 ${profileQr.size + 8} ${profileQr.size + 8}`} role="img" aria-label={`QR code linking to ${team.team_name} profile`} shapeRendering="crispEdges" className="h-28 w-28 rounded-lg bg-white p-2">{profileQr.modules.map((row, r) => row.map((dark, col) => dark ? <rect key={`${r}-${col}`} x={col + 4} y={r + 4} width="1" height="1" fill="#000" /> : null))}</svg><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-emerald-300">Team profile QR</p><p className="mt-2 max-w-xs text-sm leading-6 text-white/55">Scan to open this team's live profile page.</p><a className="mt-2 inline-block text-xs text-emerald-200 underline underline-offset-4" href={`${window.location.origin}/finalists/${encodeURIComponent(team.team_slug)}`}>Open profile link</a></div></div>}
     </section>
     <section className="grid gap-10 border-b border-white/10 py-12 md:grid-cols-2">
@@ -179,7 +181,7 @@ function ProfilePage({ slug }: { slug: string }) {
     </section>
     {!!team.technologies?.length && <section className="border-b border-white/10 py-10"><p className="mb-5 text-[10px] font-semibold uppercase tracking-[.24em] text-emerald-300">03 / The toolkit</p><h2 className="mb-5 text-3xl">Technologies</h2><div className="flex flex-wrap gap-2">{team.technologies.map((tech) => <span key={tech} className="rounded-full border border-white/10 bg-white/[.04] px-4 py-2 text-sm text-white/65">{tech}</span>)}</div></section>}
     <section className="py-12"><div className="mb-7 flex items-end justify-between"><div><p className="mb-3 text-[10px] font-semibold uppercase tracking-[.24em] text-emerald-300">04 / The people</p><h2 className="text-3xl sm:text-4xl">Meet the team</h2></div><span className="text-xs text-white/35">{team.finalist_members?.length || 0} members</span></div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{(team.finalist_members || []).map((member) => <article key={member.id} className="rounded-2xl border border-white/10 bg-white/[.035] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="text-xl">{member.member_name}</h3><p className="mt-1 text-xs uppercase tracking-[.12em] text-emerald-200/70">{member.member_role || 'Team member'}</p></div>{member.linkedin_url && <a href={member.linkedin_url} target="_blank" rel="noreferrer" aria-label={`${member.member_name} LinkedIn`} className="text-white/45 hover:text-emerald-200"><Linkedin size={18} /></a>}</div>{member.bio && <p className="mt-4 text-sm leading-6 text-white/50">{member.bio}</p>}</article>)}</div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{(team.finalist_members || []).map((member) => <article key={member.id} className="rounded-2xl border border-white/10 bg-white/[.035] p-5"><div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3">{member.photo_url && <img src={member.photo_url} alt={member.member_name} loading="lazy" className="h-12 w-12 rounded-full border border-white/10 object-cover" />}<div><h3 className="text-xl">{member.member_name}</h3><p className="mt-1 text-xs uppercase tracking-[.12em] text-emerald-200/70">{member.member_role || 'Team member'}</p></div></div>{member.linkedin_url && <a href={member.linkedin_url} target="_blank" rel="noreferrer" aria-label={`${member.member_name} LinkedIn`} className="text-white/45 hover:text-emerald-200"><Linkedin size={18} /></a>}</div>{member.bio && <p className="mt-4 text-sm leading-6 text-white/50">{member.bio}</p>}</article>)}</div>
     </section>
     <div className="border-t border-white/10 pt-6"><BackLink /></div>
   </PageShell>;

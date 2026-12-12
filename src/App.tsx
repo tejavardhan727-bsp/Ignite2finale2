@@ -97,6 +97,7 @@ async function fetchFinalistTeams(teamSlug?: string): Promise<ParticipantTeam[]>
     proposed_solution?: string;
     degree?: string;
     team_size?: number;
+    display_order?: number;
     offline_14_dec?: string;
     finalist_members?: SupabaseMemberRow[];
   }
@@ -109,7 +110,7 @@ async function fetchFinalistTeams(teamSlug?: string): Promise<ParticipantTeam[]>
   });
   if (!response.ok) throw new Error('Could not load finalist teams (HTTP ' + response.status + ').');
   const rows = (await response.json()) as SupabaseTeamRow[];
-  return rows.map((row) => {
+  return rows.map((row, index) => {
     const members = [...(row.finalist_members || [])]
       .sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999))
       .map((member) => {
@@ -131,6 +132,7 @@ async function fetchFinalistTeams(teamSlug?: string): Promise<ParticipantTeam[]>
     return {
       profileKey: row.team_slug,
       profileLabel: row.team_name,
+      teamNumber: row.display_order ?? index + 1,
       teamId: row.registration_id || row.team_slug || row.id,
       registrationId: row.registration_id || '',
       teamName: row.team_name,
@@ -405,7 +407,6 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
           college: person.college,
           phone: person.phone,
           email: person.email,
-          linkedin: person.linkedin || '',
         })),
     [sharedRecords.people]
   );

@@ -147,8 +147,13 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                     className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 text-left transition-colors hover:bg-[#1A7FBF]/10"
                   >
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="font-eyebrow text-[11px] font-bold tracking-[0.16em] text-[#00F0FF] uppercase tabular-nums">
-                      {teamNumberLabel}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="font-eyebrow text-[11px] font-bold tracking-[0.16em] text-[#00F0FF] uppercase tabular-nums">
+                        {teamNumberLabel}
+                      </div>
+                      <span className={`rounded-full border px-2 py-1 font-eyebrow text-[9px] font-bold tracking-wider uppercase ${team.checkedIn ? 'border-emerald-400/50 text-emerald-300' : 'border-amber-300/40 text-amber-200'}`}>
+                        {team.checkedIn ? 'Final Check-In Complete' : 'Final Check-In Pending'}
+                      </span>
                     </div>
 
                     <h3 className="font-heading truncate text-xl font-semibold tracking-wide text-[#FFFFFF] uppercase sm:text-2xl">

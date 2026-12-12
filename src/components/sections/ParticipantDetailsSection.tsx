@@ -76,6 +76,7 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
       {/* Primary Team Identity Header: Team Name, College & Track */}
       <div className="flex flex-col justify-between gap-6 border-b border-[#3F5781]/45 pb-8 lg:flex-row lg:items-end">
         <div className="space-y-3">
+          <div className="mb-2 font-eyebrow text-xs font-bold tracking-[0.2em] text-[#00F0FF] uppercase">Team {String(team.teamNumber || 1).padStart(2, '0')}</div>
           <h2 className="font-display text-4xl tracking-wide text-[#FFFFFF] uppercase [text-shadow:0_0_24px_rgba(0,240,255,0.4)] sm:text-5xl lg:text-[64px]">
             {team.teamName}
           </h2>
@@ -111,7 +112,7 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
         className="rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/85 p-5 shadow-[0_10px_30px_rgba(26,127,191,0.14)] backdrop-blur-[2px] sm:p-6"
       >
         <div className="font-eyebrow text-xs font-bold tracking-[0.18em] text-[#00F0FF] uppercase sm:text-[13px]">
-          Registration Status
+          Final Check-In Status
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:items-center">
@@ -129,19 +130,19 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
             )}
             <div>
               <div className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase">
-                Check-In Status
+                Final Check-In Status
               </div>
               <div
                 className={`mt-1 font-heading text-2xl font-semibold tracking-wide uppercase sm:text-[26px] ${
                   team.checkedIn ? 'text-[#34D399]' : 'text-[#FBBF24]'
                 }`}
               >
-                {team.checkedIn ? 'Checked In' : 'Not Checked In'}
+                {team.checkedIn ? 'Final Check-In Complete' : 'Awaiting Final Check-In'}
               </div>
               <p className="mt-1 font-sans text-xs leading-relaxed text-[#DEFFFE]/75 sm:text-sm">
                 {team.checkedIn
-                  ? 'On-site team registration and ID verification completed.'
-                  : 'Pending on-site check-in at the AICTE IDEA Lab registration desk.'}
+                  ? 'Final check-in confirmed by the registration team.'
+                  : 'Final check-in is pending at the registration desk.'}
               </p>
               {team.checkedIn && team.checkedInAt && <p className="mt-2 font-sans text-xs text-[#34D399]">Checked in at {new Date(team.checkedInAt).toLocaleString()}</p>}
             </div>

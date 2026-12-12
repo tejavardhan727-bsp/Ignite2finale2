@@ -49,6 +49,12 @@ import type {
 
 const STORAGE_KEY = 'ignite_2_portal_state_v3';
 
+const OFFICIAL_TEAM_NUMBERS: Record<string, number> = {
+  biobloom:1,kilbsys:2,glorex:3,biocircuits:4,infiniteignity:5,ign8:6,hawks:7,vanguardiff:8,elevatex:9,schrodingerscat:10,hector44:11,alpha:12,teamlevana:13,squad:14,darkdecoders:15,ccoda:16,nexusfirst:17,ripplers:18,famstrix:19,logicloop:20,embeddedrebels:21,quadrant:22,raghava:23,techhunters:24,quantumminds:25,cigazz:26,gandivax:27,localx:28,bitblazers:29,zinia:30,revoltx:31,teamnexus:32,thermotech:33,
+};
+const officialTeamNumber = (name: string, fallback: number) =>
+  OFFICIAL_TEAM_NUMBERS[name.toLowerCase().replace(/[^a-z0-9]/g, '')] ?? fallback;
+
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || 'https://iwyvxvnazpabhixogcks.supabase.co').replace(/\/$/, '');
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_7gwQdjQA-kiqJctUj0ZuhQ_uw-q9do8';
 
@@ -132,7 +138,7 @@ async function fetchFinalistTeams(teamSlug?: string): Promise<ParticipantTeam[]>
     return {
       profileKey: row.team_slug,
       profileLabel: row.team_name,
-      teamNumber: row.display_order ?? index + 1,
+      teamNumber: officialTeamNumber(row.team_name, index + 1),
       teamId: row.registration_id || row.team_slug || row.id,
       registrationId: row.registration_id || '',
       teamName: row.team_name,

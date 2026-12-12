@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { generateCouponQrMatrix } from '../../utils/qrGenerator';
 import {
   CheckCircle2,
   Clock,
@@ -11,6 +12,26 @@ interface ParticipantDetailsSectionProps {
   team: ParticipantTeam | null;
   onOpenEditor?: () => void;
 }
+
+const TeamProfileQr: React.FC<{ value: string; teamName: string }> = ({ value, teamName }) => {
+  const matrix = useMemo(() => generateCouponQrMatrix(value), [value]);
+  const quiet = 2;
+  const total = matrix.size + quiet * 2;
+  return (
+    <div className="flex items-center gap-4 rounded-xl border border-[#1A7FBF]/55 bg-[#000000]/85 p-4">
+      <svg viewBox={`0 0 ${total} ${total}`} role="img" aria-label={`Profile QR code for ${teamName}`} shapeRendering="crispEdges" className="h-28 w-28 shrink-0 rounded bg-white p-1.5">
+        <rect width={total} height={total} fill="#FFFFFF" />
+        {matrix.modules.map((row, r) => row.map((dark, c) => dark ? (
+          <rect key={`${r}-${c}`} x={c + quiet} y={r + quiet} width={1} height={1} fill="#000000" />
+        ) : null))}
+      </svg>
+      <div>
+        <div className="font-eyebrow text-[11px] font-bold tracking-[0.16em] text-[#00F0FF] uppercase">Team Profile QR</div>
+        <p className="mt-1 text-sm text-[#DEFFFE]/80">Scan to open this team's live IGNITE 2.0 profile.</p>
+      </div>
+    </div>
+  );
+};
 
 function formatLinkedinHandle(url: string): string {
   try {
@@ -172,8 +193,36 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
               </dd>
             </div>
           )}
+          {team.degree && (
+            <div>
+              <dt className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">Degree</dt>
+              <dd className="mt-1 font-sans text-sm font-medium text-[#FFFFFF] sm:text-base">{team.degree}</dd>
+            </div>
+          )}
+          {team.teamSize && (
+            <div>
+              <dt className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">Registered Team Size</dt>
+              <dd className="mt-1 font-sans text-sm font-medium text-[#FFFFFF] sm:text-base">{team.teamSize} participants</dd>
+            </div>
+          )}
+          {team.offlineParticipation && (
+            <div>
+              <dt className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">Offline Participation · 14 Dec</dt>
+              <dd className="mt-1 font-sans text-sm font-medium text-[#FFFFFF] sm:text-base">{team.offlineParticipation}</dd>
+            </div>
+          )}
+          {team.pptUrl && (
+            <div>
+              <dt className="font-eyebrow text-[11px] font-semibold tracking-wider text-[#44CCFF] uppercase sm:text-xs">Project Presentation</dt>
+              <dd className="mt-1 font-sans text-sm font-medium text-[#FFFFFF] sm:text-base">
+                <a href={team.pptUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#44CCFF] hover:text-[#00F0FF]">Open PPT <ExternalLink className="h-3 w-3" aria-hidden="true" /></a>
+              </dd>
+            </div>
+          )}
         </dl>
       </div>
+
+      <TeamProfileQr value={window.location.origin + '/finalists/' + encodeURIComponent(team.profileKey)} teamName={team.teamName} />
 
       {/* Team Members Roster (Includes Team Lead & All Members) */}
       <div className="space-y-4 border-t border-[#3F5781]/45 pt-8">

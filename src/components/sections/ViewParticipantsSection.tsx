@@ -103,7 +103,7 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
         </div>
       </div>
 
-      {/* Interactive List of 30 Teams */}
+      {/* Database-backed directory of all finalist teams */}
       {filteredTeams.length === 0 ? (
         <div className="rounded-xl border border-[#3F5781]/50 bg-[#000000]/85 px-6 py-14 text-center backdrop-blur-[2px]">
           <h3 className="font-heading text-2xl font-semibold text-[#FFFFFF] uppercase">
@@ -128,12 +128,13 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                 }`}
               >
                 {/* Clickable Team Header: Team Number, Team Name, College */}
-                <button
-                  type="button"
-                  onClick={() => toggleTeam(team.teamId)}
-                  aria-expanded={isOpen}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4.5 text-left transition-colors hover:bg-[#1A7FBF]/10 sm:px-6 sm:py-5"
-                >
+                <div className="flex w-full items-center justify-between gap-3 px-4 py-4.5 sm:gap-4 sm:px-6 sm:py-5">
+                  <button
+                    type="button"
+                    onClick={() => toggleTeam(team.teamId)}
+                    aria-expanded={isOpen}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 text-left transition-colors hover:bg-[#1A7FBF]/10"
+                  >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="font-eyebrow text-[11px] font-bold tracking-[0.16em] text-[#00F0FF] uppercase tabular-nums">
                       {teamNumberLabel}
@@ -148,14 +149,6 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                     </p>
                   </div>
 
-                  <a
-                    href={`/finalists/${encodeURIComponent(team.profileKey)}`}
-                    onClick={(event) => event.stopPropagation()}
-                    className="hidden rounded-lg border border-[#00F0FF]/60 px-3 py-2 font-eyebrow text-[10px] font-bold tracking-wider text-[#DEFFFE] uppercase transition-colors hover:border-[#00F0FF] hover:bg-[#00F0FF]/10 sm:inline-flex sm:items-center sm:gap-1.5"
-                    aria-label={`Open full profile page for ${team.teamName}`}
-                  >
-                    Open Profile <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
                   <div className="flex shrink-0 items-center gap-2.5">
                     <span className="font-eyebrow hidden text-[11px] font-bold tracking-[0.14em] text-[#44CCFF] uppercase sm:inline">
                       {isOpen ? 'Hide Members' : 'View Members'}
@@ -167,7 +160,15 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                       aria-hidden="true"
                     />
                   </div>
-                </button>
+                  </button>
+                  <a
+                    href={`/finalists/${encodeURIComponent(team.profileKey)}`}
+                    className="shrink-0 rounded-lg border border-[#00F0FF]/60 px-2.5 py-2 font-eyebrow text-[9px] font-bold tracking-wide text-[#DEFFFE] uppercase transition-colors hover:border-[#00F0FF] hover:bg-[#00F0FF]/10 sm:px-3 sm:text-[10px]"
+                    aria-label={`Open full profile page for ${team.teamName}`}
+                  >
+                    Profile <ExternalLink className="ml-1 inline h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
 
                 {/* Expanded Problem Statement & Team Members Details (LinkedIn Only — No Phone/Email) */}
                 {isOpen && (

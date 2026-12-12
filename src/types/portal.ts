@@ -41,6 +41,7 @@ export interface ParticipantTeam {
   track: string;
   registrationStatus: 'Confirmed Finalist' | 'Verification Pending' | 'Check-In Required';
   checkedIn?: boolean;
+  checkedInAt?: string;
   degree?: string;
   teamSize?: number;
   offlineParticipation?: string;

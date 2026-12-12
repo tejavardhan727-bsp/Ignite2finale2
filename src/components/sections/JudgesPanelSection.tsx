@@ -1,9 +1,7 @@
 import React from 'react';
 import {
   Building2,
-  ExternalLink,
   GraduationCap,
-  Linkedin,
   Mail,
   Scale,
 } from 'lucide-react';
@@ -62,16 +60,6 @@ export const JudgesPanelSection: React.FC<JudgesPanelSectionProps> = ({ judges }
               >
                 <Mail className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" aria-hidden="true" />
                 <span className="truncate">{judge.email}</span>
-              </a>
-              <a
-                href={judge.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-eyebrow inline-flex items-center gap-2.5 font-semibold text-[#44CCFF] transition-colors hover:text-[#00F0FF]"
-              >
-                <Linkedin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>LinkedIn Profile</span>
-                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
               </a>
             </div>
           </div>

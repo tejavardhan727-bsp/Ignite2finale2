@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { subscribeSupabaseChanges } from './lib/supabaseRealtime';
+import FinalistsDirectory from './components/FinalistsDirectory';
 import {
   GalleryCorridor,
   type CorridorItem,
@@ -739,11 +740,11 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 }
 
 export default function App() {
-  const rawPath = window.location.pathname;
-  const path = rawPath.endsWith('/') && rawPath !== '/' ? rawPath.slice(0, -1) : rawPath;
-  if (path.startsWith('/finalists/')) {
-    const slug = decodeURIComponent(path.slice('/finalists/'.length)).toLowerCase();
-    return <PortalApp initialTeamSlug={slug} />;
+  const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  // Use one database-backed directory/profile template for every finalist.
+  // Support both historic singular links and the canonical plural route.
+  if (path === '/finalist' || path === '/finalists' || /^\\/finalists?\\/[^/]+$/.test(path)) {
+    return <FinalistsDirectory />;
   }
   return <PortalApp />;
 }

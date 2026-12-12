@@ -1243,7 +1243,7 @@ export const HELP_DESK_CONTACTS: HelpDeskContact[] = [
     phone: '+91 99012 33402',
     email: 'pesnext@pesce.ac.in',
     location: 'AICTE IDEA Lab — Central Desk',
-    availability: '8:00 AM – 6:30 PM',
+    availability: '9:30 AM – 5:30 PM',
   },
   {
     id: 'hd-02',
@@ -1325,13 +1325,13 @@ export const VOLUNTEERS_BY_ID: Record<string, VolunteerProfile> = {
 export const DEFAULT_ANNOUNCEMENTS: AnnouncementItem[] = [
   {
     id: 'ann-01',
-    title: 'Mandatory Check-In & College ID Verification (8:00 – 9:00 AM)',
+    title: 'Registration Completed · IGNITE 2.0 Begins at 9:30 AM',
     category: 'Instructions',
-    timestamp: '14 DEC 2026 · 08:00 AM',
+    timestamp: '14 DEC 2026 · 09:30 AM',
     priority: 'Pinned',
     author: 'IGNITE 2.0 Organizing Committee',
-    body: 'All finalist teams must check in at AICTE IDEA Lab, PESCE, Mandya between 8:00 AM and 9:00 AM. Carry your valid college ID card to receive team kits and workstation access.',
-    actionNote: 'Registration closes promptly at 9:00 AM ahead of the Inauguration.',
+    body: 'Registration is already completed. Teams should be ready for the IGNITE 2.0 kickoff at 9:30 AM at AICTE IDEA Lab, PESCE, Mandya.',
+    actionNote: 'The eight-hour event runs from 9:30 AM to 5:30 PM.',
   },
   {
     id: 'ann-02',
@@ -1350,7 +1350,7 @@ export const DEFAULT_ANNOUNCEMENTS: AnnouncementItem[] = [
     timestamp: '14 DEC 2026 · 03:30 PM',
     priority: 'Update',
     author: 'Stage Operations Desk',
-    body: 'Final Evaluation runs from 3:30 PM to 5:30 PM following Mentoring Round 2 and afternoon snacks, concluding with the Valedictory and Prize Distribution from 5:45 PM to 6:30 PM.',
+    body: 'Final evaluation runs from 4:15 PM to 5:15 PM, followed by the closing ceremony and prize distribution from 5:15 PM to 5:30 PM.',
     actionNote: 'Check the Event Timeline & Pitching Details sections for full slot pacing.',
   },
   {

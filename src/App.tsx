@@ -350,8 +350,6 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY  useEffect(() => {
-    try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(portalState));
     } catch {
       // Ignore storage quota errors in restricted frames

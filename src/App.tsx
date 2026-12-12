@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { subscribeSupabaseChanges } from './lib/supabaseRealtime';
 import {
   GalleryCorridor,
   type CorridorItem,
@@ -294,11 +295,13 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
       }
     };
     void refreshSharedPortal();
-    const interval = window.setInterval(() => void refreshSharedPortal(), 4000);
+    const unsubscribe = subscribeSupabaseChanges(SUPABASE_URL, SUPABASE_KEY, ['finalist_teams', 'finalist_members', 'admin_records'], () => void refreshSharedPortal());
+    const interval = window.setInterval(() => void refreshSharedPortal(), 30000);
     const onVisibilityChange = () => { if (document.visibilityState === 'visible') void refreshSharedPortal(); };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       active = false;
+      unsubscribe();
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };

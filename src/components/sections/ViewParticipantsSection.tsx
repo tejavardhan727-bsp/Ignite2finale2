@@ -75,6 +75,7 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
         <h2 className="font-display text-4xl tracking-wide text-[#FFFFFF] uppercase [text-shadow:0_0_24px_rgba(0,240,255,0.38)] sm:text-5xl lg:text-[56px]">
           All Participant Teams
         </h2>
+        <p className="mt-2 font-sans text-xs text-[#DEFFFE]/65">{teams.length} finalist teams · {teams.reduce((total, item) => total + item.members.length, 0)} participants across the event</p>
 
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-auto">
           <div className="relative flex-1 sm:w-72 lg:w-80">
@@ -189,7 +190,7 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                 {/* Expanded Problem Statement & Team Members Details (LinkedIn Only — No Phone/Email) */}
                 {isOpen && (
                   <div className="space-y-6 border-t border-[#3F5781]/45 bg-[#000000]/70 px-5 py-6 sm:px-6">
-                    <div className="mb-3 inline-flex rounded-full border border-[#00F0FF]/45 bg-[#00F0FF]/10 px-3 py-1 font-eyebrow text-[11px] font-bold tracking-[0.16em] text-[#00F0FF] uppercase">{team.track || 'Track not listed'}</div>
+                    <div className="mb-3 flex flex-wrap items-center gap-2"><span className="inline-flex rounded-full border border-[#00F0FF]/45 bg-[#00F0FF]/10 px-3 py-1 font-eyebrow text-[11px] font-bold tracking-[0.16em] text-[#00F0FF] uppercase">{team.track || 'Track not listed'}</span><span className="font-eyebrow text-[10px] font-semibold tracking-wider text-[#DEFFFE]/60">{team.members.length} participants</span></div>
                     <div className="space-y-2.5 border-b border-[#3F5781]/35 pb-5">
                       <span className="font-eyebrow text-xs font-bold tracking-[0.16em] text-[#00F0FF] uppercase">
                         Problem Statement

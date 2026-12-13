@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { generateCouponQrMatrix } from '../../utils/qrGenerator';
+import type { ParticipantTeam } from '../../types/portal';
 import { downloadTeamProfileQrSheet } from '../../utils/teamQrDownload';
 import {
   CheckCircle2,

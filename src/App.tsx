@@ -76,7 +76,7 @@ async function fetchAdminPortalRecords(): Promise<Record<string, any[]>> {
   }, {} as Record<string, any[]>);
 }
 
-async function fetchFinalistTeams(teamSlug?: string): Promise<ParticipantTeam[]> {
+async function fetchFinalistTeams(_teamSlug?: string): Promise<ParticipantTeam[]> {
   interface SupabaseMemberRow {
     id: string;
     member_name: string;
@@ -109,9 +109,8 @@ async function fetchFinalistTeams(teamSlug?: string): Promise<ParticipantTeam[]>
     finalist_members?: SupabaseMemberRow[];
   }
   const query = new URLSearchParams({ select: '*,finalist_members(*)', order: 'display_order.asc,team_name.asc' });
-  // Individual profile routes fetch only their own row and its members. This
-  // avoids waiting for the full finalist directory before rendering the profile.
-  if (teamSlug) query.set('team_slug', `eq.${teamSlug}`);
+  // Every individual team profile also needs the complete event-wide roster
+  // for its View Participants section. Keep this query shared across routes.
   const response = await fetch(SUPABASE_URL + '/rest/v1/finalist_teams?' + query.toString(), {
     headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
   });

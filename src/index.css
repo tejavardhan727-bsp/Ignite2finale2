@@ -94,3 +94,24 @@
     cursor: none !important;
   }
 }
+
+
+/* Native momentum scrolling for the full-screen participant portal on phones. */
+.mobile-scroll-container {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+  touch-action: pan-y;
+}
+
+@media (max-width: 767px) {
+  html,
+  body {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: none;
+  }
+
+  .mobile-scroll-container {
+    scroll-padding-top: 1rem;
+  }
+}

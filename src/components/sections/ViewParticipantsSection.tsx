@@ -125,11 +125,6 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                 {isOpen && (
                   <div className="space-y-6 border-t border-[#3F5781]/45 bg-[#000000]/70 px-5 py-6 sm:px-6">
                     <div className="space-y-2.5 border-b border-[#3F5781]/35 pb-5">
-                      <span className="font-eyebrow text-xs font-bold tracking-[0.16em] text-[#00F0FF] uppercase">College</span>
-                      <p className="font-sans text-sm leading-relaxed text-[#DEFFFE]/90">{team.college || 'Not provided'}</p>
-                    </div>
-
-                    <div className="space-y-2.5 border-b border-[#3F5781]/35 pb-5">
                       <span className="font-eyebrow text-xs font-bold tracking-[0.16em] text-[#00F0FF] uppercase">Problem Statement</span>
                       <p className="max-w-4xl whitespace-pre-line font-sans text-sm leading-relaxed text-[#DEFFFE]/90 sm:text-[15px]">
                         {problemStatement || 'Not provided'}
@@ -139,16 +134,10 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                     <div className="space-y-3.5">
                       <h4 className="font-heading text-lg font-semibold text-[#FFFFFF] uppercase sm:text-xl">Team Members</h4>
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {team.members.map((member, index) => (
+                        {team.members.map((member) => (
                           <article key={member.id} className="flex flex-col gap-3 rounded-xl border border-[#1A7FBF]/45 bg-[#000000]/90 p-4 sm:p-5">
-                            <div className="flex items-start justify-between gap-3 border-b border-[#3F5781]/35 pb-3">
-                              <div className="flex items-baseline gap-3">
-                                <span className="font-eyebrow text-xs font-bold tabular-nums text-[#00F0FF]">{String(index + 1).padStart(2, '0')}</span>
-                                <h5 className="font-heading text-lg font-semibold text-[#FFFFFF] uppercase sm:text-xl">{member.name}</h5>
-                              </div>
-                              <span className="font-eyebrow shrink-0 text-[11px] font-bold tracking-wider text-[#00F0FF] uppercase">
-                                {member.isLeader ? 'Team Lead' : 'Member'}
-                              </span>
+                            <div className="border-b border-[#3F5781]/35 pb-3">
+                              <h5 className="font-heading text-lg font-semibold text-[#FFFFFF] uppercase sm:text-xl">{member.name}</h5>
                             </div>
                             {member.linkedin && (member.linkedin.startsWith('https://') || member.linkedin.startsWith('http://')) ? (
                               <a

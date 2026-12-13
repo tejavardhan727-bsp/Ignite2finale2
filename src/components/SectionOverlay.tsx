@@ -102,7 +102,7 @@ export const SectionOverlay: React.FC<SectionOverlayProps> = ({
 
           {/* Scrollable Content Canvas with Persistent Bottom Organisers Showcase */}
           <OverlayScrollContext.Provider value={scrollContainerRef}>
-            <div ref={scrollContainerRef} className="relative z-10 flex-1 overflow-y-auto">
+            <div ref={scrollContainerRef} className="mobile-scroll-container relative z-10 flex-1 overflow-y-auto">
               <motion.div
                 key={activeSection.id}
                 initial={{ opacity: 0, y: 12 }}

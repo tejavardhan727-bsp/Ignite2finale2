@@ -721,7 +721,7 @@ function PortalApp({ initialTeamSlug }: { initialTeamSlug?: string }) {
         onNavigateSection={handleOpenSectionById}
       >
         {openSectionId === 'participant-details' && (
-          <ParticipantDetailsSection team={displayedTeam} />
+          <ParticipantDetailsSection team={displayedTeam} allTeams={finalistTeams} />
         )}
         {openSectionId === 'event-timeline' && (
           <EventTimelineSection

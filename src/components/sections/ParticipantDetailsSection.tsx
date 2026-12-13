@@ -302,7 +302,7 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
                 </div>
                 {eventTeam.members.length ? (
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {eventTeam.members.map((participant, participantIndex) => (
+                    {eventTeam.members.map((participant) => (
                       <div key={participant.id} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[.03] px-3 py-3">
                         <div className="min-w-0">
                           <p className="truncate font-sans text-sm font-semibold text-white">{participant.name}</p>

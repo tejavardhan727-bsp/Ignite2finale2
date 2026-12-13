@@ -11,6 +11,78 @@ interface FoodCouponsSectionProps {
   couponError?: string;
 }
 
+
+async function downloadParticipantLunchCoupon(coupon: ParticipantLunchCoupon): Promise<void> {
+  const image = new Image();
+  image.src = coupon.qrDataUrl;
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error('Could not prepare the coupon QR code.'));
+  });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 650;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Your browser could not create the coupon image.');
+
+  ctx.fillStyle = '#050908';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#D8A74A';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(22, 22, canvas.width - 44, canvas.height - 44);
+  ctx.fillStyle = '#00F0FF';
+  ctx.font = '700 25px Arial, sans-serif';
+  ctx.fillText('P.E.S. COLLEGE OF ENGINEERING · MANDYA', 70, 92);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 62px Arial, sans-serif';
+  ctx.fillText('IGNITE 2.0', 70, 180);
+  ctx.fillStyle = '#D8A74A';
+  ctx.font = '800 34px Arial, sans-serif';
+  ctx.fillText('OFFICIAL LUNCH COUPON', 70, 232);
+  ctx.fillStyle = '#DEFFFE';
+  ctx.font = '700 22px Arial, sans-serif';
+  ctx.fillText('PARTICIPANT', 70, 320);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 36px Arial, sans-serif';
+  ctx.fillText(coupon.participantName.slice(0, 34), 70, 370);
+  ctx.fillStyle = '#DEFFFE';
+  ctx.font = '700 20px Arial, sans-serif';
+  ctx.fillText('FINALIST TEAM', 70, 435);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '600 28px Arial, sans-serif';
+  ctx.fillText(coupon.teamName.slice(0, 34), 70, 476);
+  ctx.fillStyle = '#D8A74A';
+  ctx.font = '700 18px Arial, sans-serif';
+  ctx.fillText('COUPON CODE', 70, 545);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 22px monospace';
+  ctx.fillText((coupon.couponCode || coupon.id).slice(0, 30), 70, 580);
+  ctx.fillStyle = coupon.status === 'active' ? '#34D399' : '#FBBF24';
+  ctx.font = '700 18px Arial, sans-serif';
+  ctx.fillText(coupon.status.toUpperCase(), 70, 615);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(770, 115, 350, 390);
+  ctx.drawImage(image, 795, 140, 300, 300);
+  ctx.fillStyle = '#050908';
+  ctx.font = '700 17px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('SCAN AT THE LUNCH COUNTER', 945, 475);
+  ctx.textAlign = 'left';
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((value) => value ? resolve(value) : reject(new Error('Could not export the coupon image.')), 'image/png');
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `IGNITE-2.0-Lunch-Coupon-${coupon.participantName.trim().replace(/[^a-z0-9]+/gi, '-')}.png`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 const CouponQrSvg: React.FC<{ payload: string; label: string }> = ({ payload, label }) => {
   const matrix = useMemo(() => generateCouponQrMatrix(payload), [payload]);
   const quiet = 2;
@@ -102,8 +174,26 @@ export const FoodCouponsSection: React.FC<FoodCouponsSectionProps> = ({
                 </span>
                 {coupon.redeemedAt && <p className="mt-2 text-[11px] text-[#DEFFFE]/60">Redeemed {new Date(coupon.redeemedAt).toLocaleString()}</p>}
               </div>
-              <div className="shrink-0 rounded-lg bg-white p-2">
-                <img src={coupon.qrDataUrl} alt={`Lunch QR for ${coupon.participantName}`} className="h-36 w-36" />
+              <div className="flex shrink-0 flex-col items-center gap-3">
+                <div className="rounded-lg bg-white p-2">
+                  <img src={coupon.qrDataUrl} alt={`Lunch QR for ${coupon.participantName}`} className="h-36 w-36" />
+                </div>
+                <button
+                  type="button"
+                  disabled={downloadingId === coupon.id}
+                  onClick={async () => {
+                    setDownloadingId(coupon.id);
+                    try {
+                      await downloadParticipantLunchCoupon(coupon);
+                    } finally {
+                      setDownloadingId(null);
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#D8A74A]/75 bg-black/60 px-3 py-2 text-xs font-semibold text-[#F7F5EE] transition hover:border-[#00F0FF] hover:text-[#00F0FF] disabled:cursor-wait disabled:opacity-60"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  {downloadingId === coupon.id ? 'Preparing…' : 'Download Coupon'}
+                </button>
               </div>
             </article>
           ))}

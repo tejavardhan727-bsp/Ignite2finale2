@@ -308,7 +308,7 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
                           <p className="truncate font-sans text-sm font-semibold text-white">{participant.name}</p>
                           <p className="mt-0.5 font-eyebrow text-[10px] text-[#DEFFFE]/50">{participant.isLeader ? 'Team Lead' : 'Participant'}{participant.department ? ' · ' + participant.department : ''}</p>
                         </div>
-                        {participant.linkedin && /^https?:\\/\\//i.test(participant.linkedin) ? (
+                        {participant.linkedin && /^https?:\/\//i.test(participant.linkedin) ? (
                           <a href={participant.linkedin} target="_blank" rel="noopener noreferrer" aria-label={participant.name + ' LinkedIn profile'} className="shrink-0 rounded-md p-1.5 text-[#44CCFF] transition hover:bg-[#00F0FF]/10 hover:text-[#00F0FF]"><ExternalLink className="h-4 w-4" aria-hidden="true" /></a>
                         ) : <span className="shrink-0 font-sans text-[10px] text-[#DEFFFE]/35">No LinkedIn</span>}
                       </div>

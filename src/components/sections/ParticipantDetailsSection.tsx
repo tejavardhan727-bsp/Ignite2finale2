@@ -7,11 +7,9 @@ import {
   ExternalLink,
   SlidersHorizontal,
 } from 'lucide-react';
-import type { ParticipantTeam } from '../../types/portal';
 
 interface ParticipantDetailsSectionProps {
   team: ParticipantTeam | null;
-  allTeams: ParticipantTeam[];
   onOpenEditor?: () => void;
 }
 
@@ -52,7 +50,6 @@ const getOfficialTeamNumber = (name: string, fallback: number) => OFFICIAL_TEAM_
 
 export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps> = ({
   team,
-  allTeams,
   onOpenEditor,
 }) => {
   if (!team) {
@@ -278,48 +275,6 @@ export const ParticipantDetailsSection: React.FC<ParticipantDetailsSectionProps>
         </div>
       </div>
 
-      {/* Event-wide participant roster: visible on every individual team profile */}
-      <section className="space-y-5 border-t border-[#3F5781]/45 pt-8" aria-label="All event participants">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="font-eyebrow text-xs font-bold tracking-[0.18em] text-[#00F0FF] uppercase">IGNITE 2.0 · Event directory</p>
-            <h3 className="mt-2 font-heading text-2xl font-semibold text-[#FFFFFF] uppercase sm:text-3xl">All Event Participants</h3>
-            <p className="mt-2 max-w-2xl font-sans text-sm leading-relaxed text-[#DEFFFE]/65">Every participant from every finalist team, not just the members of this team.</p>
-          </div>
-          <span className="font-eyebrow text-xs font-semibold tracking-wider text-[#44CCFF]">{allTeams.reduce((count, item) => count + item.members.length, 0)} participants · {allTeams.length} teams</span>
-        </div>
-        <div className="space-y-4">
-          {[...allTeams].map((eventTeam, teamIndex) => {
-            const number = getOfficialTeamNumber(eventTeam.teamName, teamIndex + 1);
-            return (
-              <article key={eventTeam.teamId || eventTeam.profileKey} className="rounded-xl border border-[#1A7FBF]/45 bg-[#000000]/80 p-4 sm:p-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#3F5781]/35 pb-3">
-                  <div>
-                    <p className="font-eyebrow text-[11px] font-bold tracking-[0.16em] text-[#00F0FF]">TEAM {String(number).padStart(2, '0')}</p>
-                    <h4 className="mt-1 font-heading text-lg font-semibold text-white uppercase">{eventTeam.teamName}</h4>
-                  </div>
-                  <span className="font-sans text-xs text-[#44CCFF]/80">{eventTeam.track || 'Track not listed'}</span>
-                </div>
-                {eventTeam.members.length ? (
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {eventTeam.members.map((participant) => (
-                      <div key={participant.id} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[.03] px-3 py-3">
-                        <div className="min-w-0">
-                          <p className="truncate font-sans text-sm font-semibold text-white">{participant.name}</p>
-                          <p className="mt-0.5 font-eyebrow text-[10px] text-[#DEFFFE]/50">{participant.isLeader ? 'Team Lead' : 'Participant'}{participant.department ? ' · ' + participant.department : ''}</p>
-                        </div>
-                        {participant.linkedin && /^https?:\/\//i.test(participant.linkedin) ? (
-                          <a href={participant.linkedin} target="_blank" rel="noopener noreferrer" aria-label={participant.name + ' LinkedIn profile'} className="shrink-0 rounded-md p-1.5 text-[#44CCFF] transition hover:bg-[#00F0FF]/10 hover:text-[#00F0FF]"><ExternalLink className="h-4 w-4" aria-hidden="true" /></a>
-                        ) : <span className="shrink-0 font-sans text-[10px] text-[#DEFFFE]/35">No LinkedIn</span>}
-                      </div>
-                    ))}
-                  </div>
-                ) : <p className="font-sans text-xs text-[#DEFFFE]/45">Participant details are not available for this team yet.</p>}
-              </article>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 };

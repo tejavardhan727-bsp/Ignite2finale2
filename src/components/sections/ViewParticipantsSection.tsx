@@ -9,7 +9,7 @@ interface ViewParticipantsSectionProps {
 function formatLinkedinHandle(url: string): string {
   try {
     const parsed = new URL(url);
-    return parsed.pathname.replace(/^\\/+|\\/+$/g, '') || 'LinkedIn Profile';
+    return parsed.pathname.split('/').filter(Boolean).join('/') || 'LinkedIn Profile';
   } catch {
     return url;
   }
@@ -150,7 +150,7 @@ export const ViewParticipantsSection: React.FC<ViewParticipantsSectionProps> = (
                                 {member.isLeader ? 'Team Lead' : 'Member'}
                               </span>
                             </div>
-                            {member.linkedin && /^https?:\\/\\//i.test(member.linkedin) ? (
+                            {member.linkedin && (member.linkedin.startsWith('https://') || member.linkedin.startsWith('http://')) ? (
                               <a
                                 href={member.linkedin}
                                 target="_blank"
